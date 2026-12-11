@@ -446,6 +446,8 @@ section{position:relative}
 .st-picker button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:0;background:transparent;border-radius:8px;padding:8px 10px;font:11px var(--mono);color:var(--text);cursor:pointer;text-align:left}
 .st-picker button:hover,.st-picker button:focus-visible{background:var(--wash);outline:none}
 .st-picker button.on{background:var(--wash-2)}
+.st-picker button.locked{opacity:.55}
+.st-picker button.locked .tag{color:var(--amber);border-color:rgba(154,107,18,.3)}
 .tag{font:9px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 6px;flex:none}
 .tag.tag-bg{color:var(--amber);border-color:rgba(154,107,18,.3)}
 .st-tokbtn{cursor:pointer}

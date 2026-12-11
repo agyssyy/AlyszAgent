@@ -142,7 +142,7 @@
         try {
           const j = JSON.parse(raw);
           if (j.error) msg = (typeof j.error === 'string' ? j.error : j.error.message) || msg;
-          code = (j.error && j.error.code) || j.code || '';
+          code = (j.error && j.error.code) || j.code || j.type || '';
         } catch (e) {}
         if (res.status === 402 || code === 'quota_exceeded') {
           node.bubble.innerHTML =
@@ -152,8 +152,16 @@
           convo.pop();
           return;
         }
+        if (res.status === 403 || code === 'model_locked') {
+          node.bubble.innerHTML =
+            '<p><b>Model ini khusus Pro.</b></p>' +
+            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">Di free tier pilih <b>Beam 1.0</b> atau <b>MiniMax 3.1 Flash</b>, atau upgrade ke Pro buat semua model.</p>' +
+            '<p style="margin:0"><a class="btn btn-primary btn-sm" href="/payment.html">Upgrade →</a></p>';
+          convo.pop();
+          return;
+        }
         const up = (res.status === 502 || res.status === 503 || res.status === 504) ? '<p style="font-size:11px;line-height:1.6;color:var(--muted)">The endpoint answered but the upstream provider failed. Try again in a moment.</p>' : '';
-        node.bubble.innerHTML = `<p><b>Alagent returned ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
+        node.bubble.innerHTML = `<p><b>AlyszAgent returned ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
         convo.pop();
         return;
       }
@@ -216,17 +224,18 @@
   document.body.appendChild(picker);
 
   function renderPicker() {
-    const row = (model, tag) => {
+    const row = (model, tag, locked) => {
       const active = state.model === model;
-      return `<button type="button" role="option" aria-selected="${active}" data-m="${model}" class="${active ? 'on' : ''}">
-        <span>${esc(model)}</span><span class="tag">${tag}</span></button>`;
+      return `<button type="button" role="option" aria-selected="${active}" data-m="${model}" class="${active ? 'on' : ''}${locked ? ' locked' : ''}">
+        <span>${esc(model)}${locked ? ' 🔒' : ''}</span><span class="tag">${tag}</span></button>`;
     };
-    picker.innerHTML = `<p class="grp">Alagent <span class="ok">gateway</span></p>${ZEN_MODELS.map(m => row(m, 'chat')).join('')}
+    picker.innerHTML = `<p class="grp">AlyszAgent <span class="ok">gateway</span></p>${ZEN_MODELS.map(m =>
+      row(m, FREE_SET.has(m) ? 'free' : 'pro', !isPro && !FREE_SET.has(m))).join('')}
       `;
   }
   function syncModelLabel() {
     modelName.textContent = state.model;
-    modelBtn.title = 'Active model: ' + state.model + ' (Alagent)';
+    modelBtn.title = 'Model aktif: ' + state.model + ' (AlyszAgent)';
     renderPicker();
   }
   function pick(model) {
@@ -262,11 +271,12 @@
   /* --- quota ------------------------------------------------------------- */
   const quotaEl = $('stQuota');
   let lastQuota = null, lastLimit = null, isPro = false;
+  const FREE_SET = new Set(['beam-1.0-contributor', 'minimax-m3.1-flash']);
 
   function paintQuota() {
     if (!quotaEl) return;
     if (isPro) { quotaEl.innerHTML = '<b>Pro</b> · unlimited'; return; }
-    if (lastLimit == null) { quotaEl.textContent = 'Alagent · gateway online'; return; }
+    if (lastLimit == null) { quotaEl.textContent = 'AlyszAgent · gateway online'; return; }
     const left = lastQuota == null ? '?' : lastQuota;
     quotaEl.innerHTML = `Free · <b>${left}</b>/${lastLimit} tersisa hari ini · <a href="/payment.html">Upgrade</a>`;
   }
@@ -286,6 +296,7 @@
       isPro = !!s.pro;
       if (s.limit != null) lastLimit = Number(s.limit);
       if (s.quota != null) lastQuota = Number(s.quota);
+      if (!isPro && !FREE_SET.has(state.model)) { state.model = 'beam-1.0-contributor'; syncModelLabel(); }
       paintQuota();
     })
     .catch(() => {});

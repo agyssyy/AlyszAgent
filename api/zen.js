@@ -24,6 +24,12 @@ const API_KEY = process.env.ALAGENT_API_KEY || process.env.HAROUTER_API_KEY || '
 
 const { getQuota, saveQuota, freeQuota, grantedPro } = require('./lib');
 
+// Models the free tier may use; everything else needs Pro.
+const FREE_MODELS = new Set([
+  'beam-1.0-contributor',
+  'minimax-m3.1-flash',
+]);
+
 // Free users pay one request per chat call; Pro users are unlimited.
 function consumeQuota(req, res) {
   const q = getQuota(req, res);
@@ -77,11 +83,29 @@ async function handler(req, res) {
       res.setHeader('Content-Type', 'application/json');
       res.status(402).send(JSON.stringify({
         type: 'quota_exceeded',
-        message: 'Daily free limit reached. Upgrade to Pro for unlimited access.',
+        message: 'Kuota gratis hari ini habis. Upgrade ke Pro buat akses tanpa batas.',
         quota: check.quota,
         limit: check.limit
       }));
       return;
+    }
+    // Free tier: only the two free models. Pro: everything.
+    if (!check.pro) {
+      let asked = '';
+      try {
+        const parsed = JSON.parse(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body || '{}'));
+        asked = String(parsed.model || '');
+      } catch (e) {}
+      if (asked && !FREE_MODELS.has(asked)) {
+        res.setHeader('Content-Type', 'application/json');
+        res.status(403).send(JSON.stringify({
+          type: 'model_locked',
+          message: 'Model ini khusus Pro. Di free tier pilih Beam 1.0 atau MiniMax 3.1 Flash, atau upgrade ke Pro.',
+          model: asked,
+          free_models: Array.from(FREE_MODELS)
+        }));
+        return;
+      }
     }
     res.setHeader('X-Alagent-Quota', check.quota);
     res.setHeader('X-Alagent-Limit', check.limit);

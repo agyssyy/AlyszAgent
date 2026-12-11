@@ -245,22 +245,6 @@ const groupHtml = '<div class="m-group">' + langs.map(l => '<span>' + l + '</spa
 track.innerHTML = groupHtml + groupHtml;
 if (reduceMotion) track.style.animation = 'none';
 
-/* waitlist */
-const form = $('waitlistForm'), email = $('waitlistEmail'), formMsg = $('formMsg');
-form.addEventListener('submit', e => {
-  e.preventDefault();
-  const v = email.value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
-    formMsg.style.color = '#FFB4AE';
-    formMsg.textContent = 'Please enter a valid email address.';
-    email.focus();
-    return;
-  }
-  formMsg.style.color = '';
-  formMsg.textContent = '✓ You are on the list (demo — nothing was sent).';
-  form.reset();
-});
-
 /* docs */
 const DOCS = [
   { t:'Introduction', b:'<p>AlyszAgent is an autonomous coding agent in a single workspace: plan on the left, editor in the middle, terminal on the right. You describe an outcome; the agent produces a reviewed diff.</p><h2>What it is</h2><p>A task runner for your repository. It reads context, writes code, runs your tests, and iterates until they pass.</p><h2>What it is not</h2><p>Not autocomplete, not a chatbot wrapper. It never merges anything without your review.</p>' },
@@ -305,6 +289,7 @@ function closeDocs() {
   if (lastFocus) lastFocus.focus();
 }
 $('docsLink').addEventListener('click', e => { e.preventDefault(); openDocs(); });
+$('docsHeroLink').addEventListener('click', e => { e.preventDefault(); openDocs(); });
 $('docsClose').addEventListener('click', closeDocs);
 backdrop.addEventListener('click', closeDocs);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !docs.hidden) closeDocs(); });

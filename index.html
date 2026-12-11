@@ -35,21 +35,21 @@
       <a href="#how">How it works</a>
       <a href="#" id="docsLink">Docs</a>
     </nav>
-    <a class="btn btn-primary btn-sm nav-cta" href="#waitlist">Join waitlist</a>
+    <a class="btn btn-primary btn-sm nav-cta" href="#studio" data-studio>Try Studio</a>
   </div>
 </header>
 
 <main id="top">
 
   <section class="hero">
-    <p class="pill reveal"><span class="dot"></span> Private beta · autonomous coding agent</p>
+    <p class="pill reveal"><span class="dot"></span> autonomous coding agent</p>
     <h1 class="reveal"><span id="typed"></span><span class="caret" aria-hidden="true"></span></h1>
     <p class="sub reveal">Describe what you want built. AlyszAgent plans the change, writes the code, runs the tests, and hands you a clean diff — inside one focused workspace.</p>
     <div class="hero-actions reveal">
       <a class="btn btn-primary" href="#studio" data-studio>Watch it code
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <a class="btn btn-ghost" href="#waitlist">Join waitlist</a>
+      <a class="btn btn-ghost" href="#" id="docsHeroLink">Read the docs</a>
     </div>
     <p class="hero-note reveal">no install · no credit card · just a task</p>
   </section>
@@ -163,20 +163,6 @@
     <div class="quote-box reveal">
       <blockquote>"It's the first agent demo where the terminal <em>actually going green</em> felt like a release checklist, not a demo trick."</blockquote>
       <p class="quote-by">— beta tester, platform team</p>
-    </div>
-  </section>
-
-  <section id="waitlist">
-    <div class="wrap">
-      <div class="wait-card reveal">
-        <h2>Get early access</h2>
-        <p>AlyszAgent is in private beta. Join the list and we'll send your invite when a seat opens.</p>
-        <form class="wait-form" id="waitlistForm" novalidate>
-          <input type="email" id="waitlistEmail" placeholder="you@company.com" required aria-label="Email address" autocomplete="email"/>
-          <button class="btn btn-primary" type="submit">Join waitlist</button>
-        </form>
-        <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
-      </div>
     </div>
   </section>
 </main>
