@@ -37,3 +37,9 @@ python3 -m http.server 8765   # static preview (chat needs the function)
 
 The chat only works when `/zen/*` is served by the relay, i.e. on
 Vercel or behind a local proxy.
+
+## Status
+
+Relay (`api/zen.js`) routes `/zen/*` to `https://opencode.ai/zen/*`
+on Vercel; the deployed build must include the `api/` folder for the
+studio chat to reach the model endpoint.
