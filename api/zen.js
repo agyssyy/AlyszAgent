@@ -1,4 +1,4 @@
-// /api/zen - same-origin relay for https://opencode.ai/zen/*.
+// /api/zen - same-origin relay for https://api.harouter.my.id/v1/*
 //
 // opencode.ai sends no CORS headers on /zen/* and answers OPTIONS with 404, so
 // a browser discards the fetch() reply before it reaches the app: the request
@@ -11,8 +11,12 @@
 //
 // CommonJS on purpose: Vercel's Node runtime treats a bare .js file as
 // CommonJS unless package.json sets "type": "module".
+//
+// Now uses HAROUTER API (needs API key from environment) as upstream, with
+// mapping from /zen/v1/* to /v1/*.
 
-const UPSTREAM = 'https://opencode.ai';
+const UPSTREAM = process.env.HAROUTER_UPSTREAM || 'https://api.harouter.my.id';
+const API_KEY = process.env.HAROUTER_API_KEY || '';
 
 async function readBody(req) {
   // Vercel may hand the body over pre-parsed (object) or raw (Buffer/string).
@@ -50,13 +54,17 @@ async function handler(req, res) {
   params.delete('path');
   const qs = params.toString() ? '?' + params.toString() : '';
 
-  const upstreamUrl = UPSTREAM + '/zen/' + path + qs;
+  // The client expects /zen/v1/..., but we send to /v1/... of HAROUTER.
+  // Remove leading 'v1/' if present (path may be 'v1/...')
+  let upstreamPath = path.replace(/^v1\//, '');
+  if (upstreamPath.startsWith('zen/')) upstreamPath = upstreamPath.slice(4);
+  if (!upstreamPath) upstreamPath = '';
+  const upstreamUrl = `${UPSTREAM}/v1/${upstreamPath}${qs}`;
 
   const headers = {
     'Content-Type': req.headers['content-type'] || 'application/json',
     Accept: req.headers.accept || 'text/event-stream',
-    // The public free tier authenticates with this literal token.
-    Authorization: 'Bearer public',
+    Authorization: API_KEY ? `Bearer ${API_KEY}` : 'Bearer public',
     'x-opencode-client': req.headers['x-opencode-client'] || 'desktop'
   };
 
@@ -71,6 +79,7 @@ async function handler(req, res) {
     return;
   }
 
+  // Copy upstream headers except those that Node/Express wants to set.
   for (const [k, v] of upstream.headers) {
     if (['connection','keep-alive','transfer-encoding','content-length','content-encoding','date','server','cf-ray'].includes(k.toLowerCase())) continue;
     res.setHeader(k, v);
@@ -79,9 +88,11 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.status(upstream.status);
 
-  // Stream SSE chunks through as they arrive rather than buffering the whole
-  // turn, which would make the reply appear all at once.
-  if (!upstream.body) { res.end(); return; }
+  // Stream the response body.
+  if (!upstream.body) {
+    res.end();
+    return;
+  }
   try {
     const reader = upstream.body.getReader();
     for (;;) {

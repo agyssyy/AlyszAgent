@@ -1,45 +1,49 @@
 # AlyszAgent
 
-A single-page studio for chatting with OpenCode's free public model endpoint.
+A client‑side chat interface that works with the OpenCode AI platform (or any OpenAI‑compatible provider) via a same‑origin Vercel relay.
 
-## Layout
+## Live demo
 
-| Path | Role |
-| --- | --- |
-| `index.html` | page markup |
-| `css/style.css` | all styling |
-| `js/hero.js` | landing-page behaviour |
-| `js/studio.js` | studio panel, model picker, streaming chat |
-| `api/zen.js` | same-origin relay for `/zen/*` (Vercel function) |
-| `vercel.json` | rewrite `/zen/:path*` to the relay |
+[https://alyszagent.vercel.app](https://alyszagent.vercel.app)
 
-## Deploy
+## How it works
 
-Static files plus one serverless function, no build step:
+The `opencode.ai/zen/*` endpoints do not send CORS headers, causing the browser to block the fetch. This project includes a serverless function (`/api/zen`) on Vercel that relays requests to the upstream API, adding the necessary CORS headers and streaming the response back.
 
-```bash
-npx vercel
+The frontend is a static HTML page with two modes:
+- **Hero mode**: a simple chat interface.
+- **Studio mode**: a more advanced interface with model selection.
+
+All JavaScript is vanilla, no build step.
+
+## Files
+
+```
+.
+├── index.html           # landing page with hero and studio toggles
+├── css/
+│   └── style.css        # styles
+├── js/
+│   ├── hero.js          # logic for hero mode
+│   └── studio.js        # logic for studio mode
+├── api/
+│   └── zen.js           # Vercel serverless function (Node.js)
+└── vercel.json          # rewrite rules to map /zen/* to /api/zen
 ```
 
-or import this repository on https://vercel.com/new.
+## Deploy your own
 
-`api/zen.js` exists because `opencode.ai` sends no CORS headers on
-`/zen/*`, so a browser cannot read the reply from a standalone page.
-`vercel.json` forwards `/zen/:path*` to it as `?path=:path*`, and the
-function relays the request to `https://opencode.ai/zen/` with the
-public `Authorization: Bearer public` header.
+1. Fork this repository.
+2. Import it as a Vercel project (framework preset **Other**).
+3. Add the following environment variable to your Vercel project:
+   - `HAROUTER_API_KEY` – your API key for the provider (if you want to use a provider other than the default public endpoint). The relay uses `api.harouter.my.id` as upstream by default; you can change the upstream URL by setting `HAROUTER_UPSTREAM`.
+4. That's it! The site will be live at your Vercel URL.
 
-## Run locally
+## Notes
 
-```bash
-python3 -m http.server 8765   # static preview (chat needs the function)
-```
+- The public free tier of `opencode.ai` is rate‑limited. For unlimited usage, supply your own API key.
+- The relay function expects the upstream to be OpenAI‑compatible; it strips the `/zen/` prefix and sends the request to `/v1/`.
 
-The chat only works when `/zen/*` is served by the relay, i.e. on
-Vercel or behind a local proxy.
+## License
 
-## Status
-
-Relay (`api/zen.js`) routes `/zen/*` to `https://opencode.ai/zen/*`
-on Vercel; the deployed build must include the `api/` folder for the
-studio chat to reach the model endpoint.
+MIT
