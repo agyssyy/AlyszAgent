@@ -1,0 +1,70 @@
+# AGENTS.md — AlyszAgent
+
+Guide for AI agents (and humans) working in this repository.
+
+## What this is
+
+AlyszAgent is a public chat website: a static HTML/JS front end plus one
+serverless function that relays model traffic over the same origin. No build
+step, no framework, vanilla JS only.
+
+Live site: https://alagent.vercel.app
+
+## Structure
+
+```
+index.html        landing page, hero chat + studio chat markup
+css/style.css     all styling (no inline styles elsewhere)
+js/hero.js        hero-section chat logic
+js/studio.js      studio chat logic, model picker, SSE streaming
+api/zen.js        Vercel serverless relay (Node, CommonJS)
+vercel.json       rewrite: /zen/:path* -> /api/zen?path=:path*
+```
+
+## Request flow
+
+1. Browser calls relative `/zen/v1/models` and `/zen/v1/chat/completions`.
+2. `vercel.json` rewrites `/zen/:path*` to `/api/zen?path=:path*`.
+3. `api/zen.js` strips the routing-only `?path=`, maps `/zen/v1/*` to the
+   gateway's `/v1/*`, injects `Authorization` from the server-side key, and
+   streams the answer back (SSE stays streaming, never buffered).
+
+## Provider & naming policy (important)
+
+- The backend is called **Alagent Gateway** everywhere: UI strings, comments,
+  README, error copy. Never name the upstream vendor in the client bundle,
+  README, or docs; the upstream host lives only in the relay's default
+  (base64-encoded) or in environment variables.
+- Never commit API keys. The key belongs in Vercel environment variables:
+  - `ALAGENT_API_KEY` - gateway access key (legacy alias: `HAROUTER_API_KEY`)
+  - `ALAGENT_UPSTREAM` - gateway base URL (legacy alias: `HAROUTER_UPSTREAM`)
+
+## Editing rules
+
+- Keep it vanilla JS/CSS/HTML. No bundler, no package.json, no dependencies.
+- Keep the client request path `/zen/v1/*`; it is part of the relay contract.
+- The relay must keep streaming responses chunk-by-chunk (do not buffer SSE).
+- Keep the relay CommonJS (`module.exports`); Vercel treats `.js` as CJS.
+- Model list: the client fetches it live from `/zen/v1/models` and only falls
+  back to the embedded list in `js/studio.js` when the relay is unreachable.
+  Update the embedded list when the gateway's catalog changes.
+
+## Verifying changes
+
+```bash
+curl -s https://alagent.vercel.app/zen/v1/models | head -c 200   # expect model JSON
+curl -s -X POST https://alagent.vercel.app/zen/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"deepseek-v4.1-flash-1017","max_tokens":20,"messages":[{"role":"user","content":"say ok"}]}'
+```
+
+Expect `200` and a streaming completion. `401 invalid_api_key` means the
+`ALAGENT_API_KEY` env var is missing or the deployment predates the change.
+`404 NOT_FOUND` means the serverless function did not deploy (check the
+project's Root Directory setting - it must be the repo root).
+
+## Deploy
+
+Vercel, framework preset **Other**, no build command, output directory empty,
+Root Directory empty (repo root). Redeploy after changing environment
+variables; env changes do not apply to existing deployments.

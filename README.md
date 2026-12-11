@@ -1,20 +1,21 @@
 # AlyszAgent
 
-A client‑side chat interface that works with the OpenCode AI platform (or any OpenAI‑compatible provider) via a same‑origin Vercel relay.
+A client-side chat interface served on the **Alagent Gateway** via a same-origin Vercel relay.
 
-## Live demo
+## Live
 
-[https://alyszagent.vercel.app](https://alyszagent.vercel.app)
+[https://alagent.vercel.app](https://alagent.vercel.app)
 
 ## How it works
 
-The `opencode.ai/zen/*` endpoints do not send CORS headers, causing the browser to block the fetch. This project includes a serverless function (`/api/zen`) on Vercel that relays requests to the upstream API, adding the necessary CORS headers and streaming the response back.
+The gateway's endpoints send no CORS headers, causing a browser to block the fetch. This project includes a serverless function (`/api/zen`) on Vercel that relays requests to the gateway, adds the allowed headers, and streams the response back. The upstream host and API key live only on the server (environment variables), never in the browser.
 
-The frontend is a static HTML page with two modes:
-- **Hero mode**: a simple chat interface.
-- **Studio mode**: a more advanced interface with model selection.
+The frontend is static HTML with two modes:
 
-All JavaScript is vanilla, no build step.
+- **Hero**: a simple chat interface.
+- **Studio**: advanced interface with model picker and streaming.
+
+All JavaScript is vanilla; no build step.
 
 ## Files
 
@@ -22,27 +23,29 @@ All JavaScript is vanilla, no build step.
 .
 ├── index.html           # landing page with hero and studio toggles
 ├── css/
-│   └── style.css        # styles
+│   └── style.css
 ├── js/
-│   ├── hero.js          # logic for hero mode
-│   └── studio.js        # logic for studio mode
+│   ├── hero.js
+│   └── studio.js
 ├── api/
-│   └── zen.js           # Vercel serverless function (Node.js)
-└── vercel.json          # rewrite rules to map /zen/* to /api/zen
+│   └── zen.js           # Vercel serverless relay (CommonJS)
+├── vercel.json          # rewrite /zen/:path* -> /api/zen?path=:path*
+└── AGENTS.md            # contributor + naming policy
 ```
 
 ## Deploy your own
 
 1. Fork this repository.
-2. Import it as a Vercel project (framework preset **Other**).
-3. Add the following environment variable to your Vercel project:
-   - `HAROUTER_API_KEY` – your API key for the provider (if you want to use a provider other than the default public endpoint). The relay uses `api.harouter.my.id` as upstream by default; you can change the upstream URL by setting `HAROUTER_UPSTREAM`.
-4. That's it! The site will be live at your Vercel URL.
+2. Import it as a Vercel project (framework preset **Other**, Root Directory empty).
+3. Add environment variables:
+   - `ALAGENT_API_KEY` - gateway access key (required for chat)
+   - `ALAGENT_UPSTREAM` - optional, overrides the default gateway base URL
+4. Deploy. Redeploy after any env change.
 
 ## Notes
 
-- The public free tier of `opencode.ai` is rate‑limited. For unlimited usage, supply your own API key.
-- The relay function expects the upstream to be OpenAI‑compatible; it strips the `/zen/` prefix and sends the request to `/v1/`.
+- Client requests use the relative path `/zen/v1/*`; `vercel.json` rewrites them to the relay, which maps `/v1/*` on the gateway.
+- Never ship API keys in the client or the repo.
 
 ## License
 

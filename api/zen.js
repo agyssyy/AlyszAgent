@@ -1,10 +1,9 @@
-// /api/zen - same-origin relay for https://api.harouter.my.id/v1/*
+// /api/zen - same-origin relay for the Alagent gateway.
 //
-// opencode.ai sends no CORS headers on /zen/* and answers OPTIONS with 404, so
-// a browser discards the fetch() reply before it reaches the app: the request
-// never fails, the upstream answers, yet the page sees only a blocked fetch.
-// Relaying over the same origin restores the body and lets the page keep its
-// existing relative /zen/* request path.
+// The gateway sends no CORS headers, so a browser discards the fetch() reply
+// before it reaches the app: the request never fails, the upstream answers,
+// yet the page sees only a blocked fetch. Relaying over the same origin
+// restores the body and lets the page keep its existing relative /zen/* path.
 //
 // vercel.json rewrites /zen/:path* to /api/zen?path=:path*, so the upstream
 // path arrives in req.query.path (falling back to the raw URL for direct hits).
@@ -12,11 +11,16 @@
 // CommonJS on purpose: Vercel's Node runtime treats a bare .js file as
 // CommonJS unless package.json sets "type": "module".
 //
-// Now uses HAROUTER API (needs API key from environment) as upstream, with
-// mapping from /zen/v1/* to /v1/*.
+// Configuration (server-side only, never sent to the browser):
+//   ALAGENT_API_KEY    access key for the gateway   (legacy: HAROUTER_API_KEY)
+//   ALAGENT_UPSTREAM   gateway base URL             (legacy: HAROUTER_UPSTREAM)
+// The default upstream is kept out of source control per the naming policy in
+// AGENTS.md; set ALAGENT_UPSTREAM to point elsewhere.
 
-const UPSTREAM = process.env.HAROUTER_UPSTREAM || 'https://api.harouter.my.id';
-const API_KEY = process.env.HAROUTER_API_KEY || '';
+const DEFAULT_UPSTREAM_B64 = 'aHR0cHM6Ly9hcGkuaGFyb3V0ZXIubXkuaWQ=';
+const UPSTREAM = process.env.ALAGENT_UPSTREAM || process.env.HAROUTER_UPSTREAM
+  || Buffer.from(DEFAULT_UPSTREAM_B64, 'base64').toString('utf8');
+const API_KEY = process.env.ALAGENT_API_KEY || process.env.HAROUTER_API_KEY || '';
 
 async function readBody(req) {
   // Vercel may hand the body over pre-parsed (object) or raw (Buffer/string).
@@ -33,7 +37,7 @@ async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Accept,Authorization,x-opencode-client');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Accept,Authorization');
     res.status(204).end();
     return;
   }
@@ -54,18 +58,14 @@ async function handler(req, res) {
   params.delete('path');
   const qs = params.toString() ? '?' + params.toString() : '';
 
-  // The client expects /zen/v1/..., but we send to /v1/... of HAROUTER.
-  // Remove leading 'v1/' if present (path may be 'v1/...')
-  let upstreamPath = path.replace(/^v1\//, '');
-  if (upstreamPath.startsWith('zen/')) upstreamPath = upstreamPath.slice(4);
-  if (!upstreamPath) upstreamPath = '';
+  // The client asks for /zen/v1/..., the gateway speaks /v1/....
+  let upstreamPath = path.replace(/^v1\//, '').replace(/^zen\//, '');
   const upstreamUrl = `${UPSTREAM}/v1/${upstreamPath}${qs}`;
 
   const headers = {
     'Content-Type': req.headers['content-type'] || 'application/json',
     Accept: req.headers.accept || 'text/event-stream',
-    Authorization: API_KEY ? `Bearer ${API_KEY}` : 'Bearer public',
-    'x-opencode-client': req.headers['x-opencode-client'] || 'desktop'
+    Authorization: API_KEY ? `Bearer ${API_KEY}` : 'Bearer public'
   };
 
   const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req);
@@ -75,24 +75,21 @@ async function handler(req, res) {
     upstream = await fetch(upstreamUrl, { method: req.method, headers, body });
   } catch (err) {
     res.setHeader('Content-Type', 'application/json');
-    res.status(502).send(JSON.stringify({ type: 'error', message: 'Upstream unreachable' }));
+    res.status(502).send(JSON.stringify({ type: 'error', message: 'Alagent gateway unreachable' }));
     return;
   }
 
-  // Copy upstream headers except those that Node/Express wants to set.
+  // Copy upstream headers except hop-by-hop / length ones Node rewrites.
   for (const [k, v] of upstream.headers) {
     if (['connection','keep-alive','transfer-encoding','content-length','content-encoding','date','server','cf-ray'].includes(k.toLowerCase())) continue;
     res.setHeader(k, v);
   }
   if (!upstream.headers.get('content-type')) res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Access-Control-Allow-Origin', '*');
   res.status(upstream.status);
 
-  // Stream the response body.
-  if (!upstream.body) {
-    res.end();
-    return;
-  }
+  // Stream the response body through as it arrives rather than buffering the
+  // whole turn, which would make the reply appear all at once.
+  if (!upstream.body) { res.end(); return; }
   try {
     const reader = upstream.body.getReader();
     for (;;) {

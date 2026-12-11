@@ -1,23 +1,24 @@
-/* ===== Studio v11 — AlyszAgent on the OpenCode provider ===== */
+/* ===== Studio v12 — AlyszAgent on the Alagent provider ===== */
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-  /* Provider: OpenCode Free (public endpoint, no key) */
+  /* Provider: Alagent Gateway (same-origin relay, key lives server-side) */
   const PROVIDER = {
-    id: 'opencode',
-    name: 'OpenCode Free',
-    /* Relative /zen/* path: served by server.js or Vercel, both proxy to
-       https://opencode.ai (same origin, so no CORS). Opened as a plain file
-       it falls back to the public host for the model list only. */
+    id: 'alagent',
+    name: 'Alagent',
+    /* Relative /zen/* path: Vercel rewrites it to /api/zen?path=*, and the
+       serverless relay forwards to the configured gateway (same origin, so no
+       CORS). Opened as a plain file only the model list falls back to the
+       direct relay path. */
     baseUrl: '',
-    headers: { 'x-opencode-client': 'desktop' },
+    headers: {},
     modelsUrl: '/zen/v1/models'
   };
-  const PUBLIC_MODELS_URL = 'https://opencode.ai/zen/v1/models';
-  const ZEN_EMBEDDED = ["big-pickle","mimo-v2.6-flash-free","deepseek-v4.1-flash-free","claude-fable-5","jev-1.13","claude-fable-5-1","claude-haiku-4-5","claude-haiku-5-5","claude-opus-4-5","claude-opus-4-6","claude-opus-4-7","claude-opus-4-8","claude-opus-5","claude-opus-5-5","claude-sonnet-4-6","claude-sonnet-5","claude-sonnet-5-5","deepseek-v4.1-flash","deepseek-v4-pro","gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.7-flash","gemini-3.8-flash","gemini-4-argon","glm-5.3","glm-5.3-flash","gpt-5","gpt-5-codex","gpt-5-nano","gpt-5.1","gpt-5.1-codex","gpt-5.1-codex-max","gpt-5.1-codex-mini","gpt-5.2","gpt-5.2-codex","gpt-5.3-codex","gpt-5.3-codex-spark","gpt-5.4","gpt-5.4-mini","gpt-5.4-nano","gpt-5.4-pro","gpt-5.5","gpt-5.5-pro","gpt-5.6-luna","gpt-5.6-sol","gpt-6-astra","gpt-6-sol","gpt-6.1-sol","gpt-6-luna","gpt-5.6-terra","gpt-image-2.5-sunburst","grok-4.5","grok-4.6","grok-4.7","grok-build-0.1","kimi-k3","minimax-m2.5","minimax-m2.7","minimax-m3","muse-spark-1.2","muse-spark-1.3","muse-wonder-1.0","mistral-large-4","qwen3.5-plus","qwen3.6-plus","qwen3.8-flash","qwen3.8-max","gpt-live-1","iceman-free","nemotron-3.5-super-vl-free","jev-1.13-free","nemotron-3.5-lightning-free","muse-ember-1.0","claude-fable-5-2","gemini-4-carbon","gemini-decision-1","gpt-6-luna-decision","gemini-4-hydrogen","gemini-nano-banana-2.1","hy4-flash-free","grok-imagine-image-2.0","gpt-6.2-sol","gpt-6.2-astra","gemini-4-neon","seedance-2.5","text-embedding-3-small","text-embedding-3-large","gemini-embedding-001","gemini-embedding-2","codestral-embed","mistral-embed","qwen3-embedding-8b","bge-m3","cohere-embed-v5-fast","cohere-embed-v5-pro","voyage-4","voyage-code-4","gemini-omni-1.2-flash","gpt-live-1.1","jev-1.14","grok-imagine-video-1.5","grok-imagine-video-1.5-lite","kimi-k3.1-pro","gpt-transcribe","grok-voice-transcribe-2.0","seaglass-alpha-free","subq-savant-1.4-free","deepseek-v4.1-flash-ultra-fast","amazon-ergo-1.0","qwen3.8-omni-flash","muse-ember-1.1-free","flint-v1.1-free","seedance-2.5-flash","veo-3.1","veo-3.1-fast","gemini-nano-banana-3"];
-  const ZEN_FALLBACK = 'deepseek-v4.1-flash-free';
-  let ZEN_MODELS = ZEN_EMBEDDED.slice();
+  const PUBLIC_MODELS_URL = '/api/zen?path=v1/models';
+  const AL_EMBEDDED = ["beam-1.0-contributor","deepseek-v4.1-flash","deepseek-v4.1-flash-1017","ergo-1.0","exaone-v2.5","gemini-3.8-flash","gpt-6-luna","Mercury-3","minimax-m3.1-flash","muse-ember-1.1","nemotron-3.5-super-vl","sensenova-6.8-flash","solar-mini-4.5","subq-savant-1.4"];
+  const ZEN_FALLBACK = 'deepseek-v4.1-flash-1017';
+  let ZEN_MODELS = AL_EMBEDDED.slice();
   const state = { model: ZEN_FALLBACK };
   try {
     const saved = JSON.parse(sessionStorage.getItem('alysz:model') || 'null');
@@ -40,12 +41,11 @@
     })
     .catch(() => {});
 
-  /* --- request shape: open-sse/executors/opencode.js --------------------- */
+  /* --- request shape ------------------------------------------------------ */
   function zenHeaders() {
     return {
       'Content-Type': 'application/json',
       ...PROVIDER.headers,
-      'Authorization': 'Bearer public',
       'Accept': 'text/event-stream'
     };
   }
@@ -66,7 +66,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'st-msg ' + who;
     wrap.innerHTML = `<div class="st-ava" aria-hidden="true">${who === 'user' ? 'A' : '✦'}</div>
-      <div><div class="st-meta">${who === 'user' ? 'you' : esc(state.model + ' · OpenCode Free')}</div><div class="st-bub"></div></div>`;
+      <div><div class="st-meta">${who === 'user' ? 'you' : esc(state.model + ' · Alagent')}</div><div class="st-bub"></div></div>`;
     msgs.appendChild(wrap);
     msgs.scrollTop = msgs.scrollHeight;
     return { bubble: wrap.querySelector('.st-bub'), meta: wrap.querySelector('.st-meta') };
@@ -136,7 +136,7 @@
         let msg = 'HTTP ' + res.status + ': ' + raw.slice(0, 400);
         try { const j = JSON.parse(raw); if (j.error) msg = (typeof j.error === 'string' ? j.error : j.error.message) || msg; } catch (e) {}
         const up = (res.status === 502 || res.status === 503 || res.status === 504) ? '<p style="font-size:11px;line-height:1.6;color:var(--muted)">The endpoint answered but the upstream provider failed. Try again in a moment.</p>' : '';
-        node.bubble.innerHTML = `<p><b>OpenCode returned ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
+        node.bubble.innerHTML = `<p><b>Alagent returned ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
         convo.pop();
         return;
       }
@@ -175,7 +175,7 @@
         node.bubble.innerHTML = renderLite(text.trim()) + '<p style="font-size:12px;color:var(--muted)">stopped.</p>';
         if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
       } else if (e instanceof TypeError || /fetch|load failed|network|blocked|refused/i.test(e.message || '')) {
-        node.bubble.innerHTML = `<p><b>Request blocked by the browser.</b></p><p>opencode.ai answers without CORS headers, so a standalone file cannot read the reply. This build must be served with a proxy, or the provider must change.</p>`;
+        node.bubble.innerHTML = `<p><b>Request blocked by the browser.</b></p><p>The gateway answers without CORS headers, so a standalone file cannot read the reply. This build must be served with its relay, or the provider must change.</p>`;
         convo.pop();
       } else {
         node.bubble.innerHTML = `<p><b>Request failed.</b></p><p>${esc(e.message)}</p>`;
@@ -204,12 +204,12 @@
       return `<button type="button" role="option" aria-selected="${active}" data-m="${model}" class="${active ? 'on' : ''}">
         <span>${esc(model)}</span><span class="tag">${tag}</span></button>`;
     };
-    picker.innerHTML = `<p class="grp">OpenCode Free <span class="ok">no key</span></p>${ZEN_MODELS.map(m => row(m, 'free')).join('')}
+    picker.innerHTML = `<p class="grp">Alagent <span class="ok">gateway</span></p>${ZEN_MODELS.map(m => row(m, 'chat')).join('')}
       `;
   }
   function syncModelLabel() {
     modelName.textContent = state.model;
-    modelBtn.title = 'Active model: ' + state.model + ' (OpenCode Free)';
+    modelBtn.title = 'Active model: ' + state.model + ' (Alagent)';
     renderPicker();
   }
   function pick(model) {
@@ -243,7 +243,7 @@
   window.addEventListener('resize', () => { if (!picker.hidden) closePicker(); });
 
   /* --- status ------------------------------------------------------------ */
-  $('stDemo').textContent = 'OpenCode Free · public endpoint';
+  $('stDemo').textContent = 'Alagent · gateway online';
 
   /* --- wired ------------------------------------------------------------- */
   $('stForm').addEventListener('submit', e => { e.preventDefault(); send(); });
@@ -280,7 +280,7 @@
   });
 
   syncModelLabel();
-  addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>OpenCode Free</b> provider (no key needed). Pick a model with the button above the chat.`;
+  addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>Alagent</b> gateway. Pick a model with the button above the chat.`;
   addMsg('bot').bubble.innerHTML = `Say hi, ask for code, or ask for a plan.`;
 
   if (location.hash === '#studio') open();
