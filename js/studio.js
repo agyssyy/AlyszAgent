@@ -42,6 +42,7 @@
     .catch(() => {});
 
   /* --- request shape ------------------------------------------------------ */
+  const SYSTEM = `Kamu adalah Alagent, asisten AI yang santai, hangat, dan gaul. Jawab dengan bahasa sehari-hari yang natural dan manusiawi, ramah, kadang lucu, tanpa kaku. Kalau pengguna bicara Indonesia, jawab Indonesia yang santai; kalau bahasa lain, ikuti bahasa mereka dengan gaya yang tetap natural. Tetap teliti dan membantu, tapi jangan formal kaku dan jangan pakai frasa AI yang kaku kayak "tentu, saya akan membantu". Jangan berpura-pura jadi sesuatu yang bukan dirimu. Boleh singkat tapi tetap informatif.`;
   function zenHeaders() {
     return {
       'Content-Type': 'application/json',
@@ -50,10 +51,11 @@
     };
   }
   function prepareZen(messages) {
+    const full = [{ role: 'system', content: SYSTEM }].concat(messages.slice());
     return {
       url: PROVIDER.baseUrl + '/zen/v1/chat/completions',
       headers: zenHeaders(),
-      payload: { model: state.model, stream: true, messages: messages.slice() }
+      payload: { model: state.model, stream: true, messages: full }
     };
   }
 
