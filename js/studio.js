@@ -133,10 +133,25 @@
         break;
       }
 
+      readQuotaHeaders(res);
+
       if (!res.ok) {
         const raw = await res.text().catch(() => '');
         let msg = 'HTTP ' + res.status + ': ' + raw.slice(0, 400);
-        try { const j = JSON.parse(raw); if (j.error) msg = (typeof j.error === 'string' ? j.error : j.error.message) || msg; } catch (e) {}
+        let code = '';
+        try {
+          const j = JSON.parse(raw);
+          if (j.error) msg = (typeof j.error === 'string' ? j.error : j.error.message) || msg;
+          code = (j.error && j.error.code) || j.code || '';
+        } catch (e) {}
+        if (res.status === 402 || code === 'quota_exceeded') {
+          node.bubble.innerHTML =
+            '<p><b>Kuota gratis hari ini habis.</b></p>' +
+            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">Upgrade ke Pro buat unlimited request, atau balik lagi besok.</p>' +
+            '<p style="margin:0"><a class="btn btn-primary btn-sm" href="/payment.html">Lihat paket →</a></p>';
+          convo.pop();
+          return;
+        }
         const up = (res.status === 502 || res.status === 503 || res.status === 504) ? '<p style="font-size:11px;line-height:1.6;color:var(--muted)">The endpoint answered but the upstream provider failed. Try again in a moment.</p>' : '';
         node.bubble.innerHTML = `<p><b>Alagent returned ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
         convo.pop();
@@ -244,8 +259,39 @@
   document.addEventListener('click', e => { if (!picker.hidden && !e.target.closest('.st-modelwrap') && !e.target.closest('#stPicker')) closePicker(); });
   window.addEventListener('resize', () => { if (!picker.hidden) closePicker(); });
 
+  /* --- quota ------------------------------------------------------------- */
+  const quotaEl = $('stQuota');
+  let lastQuota = null, lastLimit = null, isPro = false;
+
+  function paintQuota() {
+    if (!quotaEl) return;
+    if (isPro) { quotaEl.innerHTML = '<b>Pro</b> · unlimited'; return; }
+    if (lastLimit == null) { quotaEl.textContent = 'Alagent · gateway online'; return; }
+    const left = lastQuota == null ? '?' : lastQuota;
+    quotaEl.innerHTML = `Free · <b>${left}</b>/${lastLimit} tersisa hari ini · <a href="/payment.html">Upgrade</a>`;
+  }
+  function readQuotaHeaders(res) {
+    const q = res.headers.get('X-Alagent-Quota');
+    const l = res.headers.get('X-Alagent-Limit');
+    const p = res.headers.get('X-Alagent-Pro');
+    if (q != null && q !== '') lastQuota = Number(q);
+    if (l != null && l !== '') lastLimit = Number(l);
+    if (p != null && p !== '') isPro = p === '1' || p === 'true';
+    paintQuota();
+  }
+  fetch('/api/status', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(s => {
+      if (!s) return;
+      isPro = !!s.pro;
+      if (s.limit != null) lastLimit = Number(s.limit);
+      if (s.quota != null) lastQuota = Number(s.quota);
+      paintQuota();
+    })
+    .catch(() => {});
+
   /* --- status ------------------------------------------------------------ */
-  $('stDemo').textContent = 'Alagent · gateway online';
+  paintQuota();
 
   /* --- wired ------------------------------------------------------------- */
   $('stForm').addEventListener('submit', e => { e.preventDefault(); send(); });

@@ -22,6 +22,24 @@ const UPSTREAM = process.env.ALAGENT_UPSTREAM || process.env.HAROUTER_UPSTREAM
   || Buffer.from(DEFAULT_UPSTREAM_B64, 'base64').toString('utf8');
 const API_KEY = process.env.ALAGENT_API_KEY || process.env.HAROUTER_API_KEY || '';
 
+const { getQuota, saveQuota, freeQuota, grantedPro } = require('./lib');
+
+// Free users pay one request per chat call; Pro users are unlimited.
+function consumeQuota(req, res) {
+  const q = getQuota(req, res);
+  if (grantedPro(req)) {
+    saveQuota(q, res);
+    return { ok: true, pro: true, quota: -1, limit: -1 };
+  }
+  const limit = freeQuota(q.uid);
+  if (q.used >= limit) {
+    return { ok: false, pro: false, quota: 0, limit };
+  }
+  q.used += 1;
+  saveQuota(q, res);
+  return { ok: true, pro: false, quota: limit - q.used, limit };
+}
+
 async function readBody(req) {
   // Vercel may hand the body over pre-parsed (object) or raw (Buffer/string).
   if (req.body != null && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
@@ -51,6 +69,24 @@ async function handler(req, res) {
     path = (req.url || '/').split('?')[0].replace(/^\/+/, '').replace(/^(?:api\/)?zen\/?/, '');
   }
   path = path.replace(/^\/+/, '');
+
+  // Only enforce quota on chat/completions (not /models).
+  if (path.includes('chat/completions') || path.includes('chat%2Fcompletions')) {
+    const check = consumeQuota(req, res);
+    if (!check.ok) {
+      res.setHeader('Content-Type', 'application/json');
+      res.status(402).send(JSON.stringify({
+        type: 'quota_exceeded',
+        message: 'Daily free limit reached. Upgrade to Pro for unlimited access.',
+        quota: check.quota,
+        limit: check.limit
+      }));
+      return;
+    }
+    res.setHeader('X-Alagent-Quota', check.quota);
+    res.setHeader('X-Alagent-Limit', check.limit);
+    res.setHeader('X-Alagent-Pro', check.pro ? '1' : '0');
+  }
 
   // Rebuild the query string, dropping the routing-only ?path=.
   const rawQuery = (req.url || '').includes('?') ? (req.url || '').split('?').slice(1).join('?') : '';
