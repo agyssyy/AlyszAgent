@@ -307,6 +307,35 @@
     return { html, files };
   }
 
+  function pageOf(list) {
+    return list.find(f => /(^|\/)index\.html?$/i.test(f.file)) ||
+           list.find(f => /\.html?$/i.test(f.file)) || null;
+  }
+  function composePreview(list) {
+    const page = pageOf(list);
+    if (!page) return '';
+    const dir = page.file.includes('/') ? page.file.slice(0, page.file.lastIndexOf('/') + 1) : '';
+    const map = new Map(list.map(f => [f.file, f]));
+    const find = href => {
+      const clean = String(href).split('#')[0].split('?')[0].replace(/^\.\//, '');
+      if (!clean || /^(?:[a-z]+:|\/\/)/i.test(clean)) return null;
+      return map.get(dir + clean) || map.get(clean) || null;
+    };
+    let html = page.code;
+    html = html.replace(/<link\b[^>]*>/gi, tag => {
+      if (!/rel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
+      const m = /href\s*=\s*["']([^"']+)["']/i.exec(tag);
+      const f = m && find(m[1]);
+      return f ? '<style>\n' + f.code + '\n</style>' : tag;
+    });
+    html = html.replace(/<script\b([^>]*)>(\s*)<\/script>/gi, (tag, attrs) => {
+      const m = /src\s*=\s*["']([^"']+)["']/i.exec(attrs);
+      const f = m && find(m[1]);
+      return f ? '<script>\n' + f.code + '\n</script>' : tag;
+    });
+    return html;
+  }
+
   function crc32(bytes) {
     let crc = 0xFFFFFFFF;
     for (let i = 0; i < bytes.length; i++) {
@@ -381,9 +410,9 @@
     });
     bubble.querySelectorAll('[data-prev]').forEach(b => {
       b.addEventListener('click', () => {
-        const page = out.files.find(f => /\.html?$/i.test(f.file)) || out.files.find(f => /html/i.test(f.lang));
-        if (!page) return;
-        const url = URL.createObjectURL(new Blob([page.code], { type: 'text/html' }));
+        const html = composePreview(out.files);
+        if (!html) return;
+        const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
         window.open(url, '_blank', 'noopener');
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       });
@@ -406,6 +435,21 @@
   let wsActive = null, wsLib = [];
   try { wsLib = JSON.parse(localStorage.getItem('alag_lib_v1') || '[]'); } catch (e) { wsLib = []; }
   const libStore = () => { try { localStorage.setItem('alag_lib_v1', JSON.stringify(wsLib.slice(0, 40))); } catch (e) {} };
+
+  let buildT = 0, buildAt = 0;
+  function playBuild() {
+    const el = $('stBuild');
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const now = Date.now();
+    if (now - buildAt < 1600) return;
+    buildAt = now;
+    el.hidden = false; el.classList.remove('is-out');
+    clearTimeout(buildT);
+    buildT = setTimeout(() => {
+      el.classList.add('is-out');
+      setTimeout(() => { el.hidden = true; el.classList.remove('is-out'); }, 300);
+    }, 950);
+  }
 
   function wsStatus(label, done) {
     const box = $('cwStatus');
@@ -465,12 +509,14 @@
     wsActive = file;
     $('cwEdit').value = v.code;
     wsPathLabel(); wsTree();
+    $('cwPrev').hidden = !pageOf(wsList());
   }
 
   function wsRefresh() {
     wsTree();
     if (wsActive && wsFiles.has(wsActive)) { $('cwEdit').value = wsFiles.get(wsActive).code; }
     wsPathLabel();
+    $('cwPrev').hidden = !pageOf(wsList());
   }
 
   function wsIngest(text) {
@@ -487,6 +533,14 @@
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  function wsPreview() {
+    const html = composePreview(wsList());
+    if (!html) return;
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   function wsZip() {
@@ -549,6 +603,7 @@
     });
     $('cwSave').addEventListener('click', () => { if (wsActive) wsDownload(wsActive, $('cwEdit').value); });
     $('cwZip').addEventListener('click', wsZip);
+    $('cwPrev').addEventListener('click', wsPreview);
     $('cwLibAdd').addEventListener('click', wsAddLib);
     $('cwNew').addEventListener('click', wsNewFile);
     $('cwLib').addEventListener('click', e => {
@@ -897,7 +952,7 @@
     const eye = document.querySelector('.st-eyebrow'), head = document.querySelector('.st-h2');
     if (eye) eye.textContent = isCode ? 'Workspace' : 'Chat';
     if (head) head.textContent = isCode ? 'Files, tree, editor.' : 'Ask, build, ship.';
-    if (isCode) wsRefresh();
+    if (isCode) { wsRefresh(); playBuild(); }
   };
   barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(); $('stInput').focus(); }));
   sway();

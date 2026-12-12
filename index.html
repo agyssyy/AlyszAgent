@@ -43,7 +43,7 @@
 
   <section class="hero">
     <p class="pill reveal"><span class="dot"></span> autonomous coding agent</p>
-    <h1 class="reveal"><span id="typed"></span><span class="caret" aria-hidden="true"></span></h1>
+    <h1 class="reveal"><span id="typed"></span><span class="blink-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="caret" aria-hidden="true"></span></h1>
     <p class="sub reveal">Describe what you want built. AlyszAgent plans the change, writes the code, runs the tests, and hands you a clean diff — inside one focused workspace.</p>
     <div class="hero-actions reveal">
       <a class="btn btn-primary" href="#studio" data-studio>Watch it code
@@ -234,6 +234,7 @@
               <span class="cw-actions">
                 <button type="button" id="cwCopy">Copy</button>
                 <button type="button" id="cwSave">Save</button>
+                <button type="button" id="cwPrev" hidden>Preview</button>
                 <button type="button" id="cwLibAdd">Save to library</button>
                 <button type="button" id="cwZip" class="cw-primary">Download .zip</button>
               </span>
@@ -249,6 +250,22 @@
           <textarea id="stInput" rows="1" placeholder="Describe the task — or just say hi…" aria-label="Message" autocomplete="off"></textarea>
           <button class="btn btn-primary btn-sm" id="stSend" type="submit">Send</button>
         </form>
+        <div class="st-build" id="stBuild" hidden aria-hidden="true">
+          <div class="sb-stage">
+            <div class="sb-cloud">
+              <svg viewBox="0 0 92 56" aria-hidden="true"><path d="M18 44C8.6 44 1.5 37.2 1.5 28.8c0-6.6 4.5-12.2 10.8-13.9C14.1 8.6 20.4 4 27.9 4c7 0 13.1 4 16.1 9.9 1.1-.3 2.3-.5 3.6-.5C55.9 13.4 62 19.2 62 26.5c0 .7-.1 1.4-.2 2h1.7C71.5 28.5 77 33.9 77 40.9c0 2-.5 3.9-1.4 5.6" fill="#fff" stroke="#10054D" stroke-opacity=".22" stroke-width="2.4" stroke-linejoin="round"/></svg>
+              <span class="sb-eye e1"></span><span class="sb-eye e2"></span>
+            </div>
+            <div class="sb-card">
+              <span class="sb-bar"></span>
+              <span class="sb-line l1"></span>
+              <span class="sb-line l2"></span>
+              <span class="sb-line l3"></span>
+            </div>
+            <span class="sb-cube c1"></span><span class="sb-cube c2"></span><span class="sb-cube c3"></span>
+            <p class="sb-label">building workspace<span class="blink-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+          </div>
+        </div>
         <p class="st-demo" id="stDemo"><span id="stQuota">AlyszAgent · gateway online</span> · <a id="stProviderLink" href="/zen/v1/models" target="_blank" rel="noreferrer">model list</a></p>
       </section>
     </main>
