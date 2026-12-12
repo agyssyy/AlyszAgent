@@ -166,7 +166,7 @@
     const steps = [], intro = [];
     lead.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
       const t = l.replace(/^plan:\s*/i, '');
-      if (/^\d+[.)]\s+/.test(t)) steps.push(t.replace(/^\d+[.)]\s+/, ''));
+      if (/^(?:\d+[.)]|[-*•])\s+/.test(t)) steps.push(t.replace(/^(?:\d+[.)]|[-*•])\s+/, ''));
       else if (t) intro.push(t);
     });
     let html = '';
