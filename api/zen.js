@@ -76,6 +76,10 @@ async function handler(req, res) {
   }
   path = path.replace(/^\/+/, '');
 
+  // Read the body once here so the plan gate can inspect it and the upstream
+  // call can forward the exact same bytes.
+  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req);
+
   // Only enforce quota on chat/completions (not /models).
   if (path.includes('chat/completions') || path.includes('chat%2Fcompletions')) {
     const check = consumeQuota(req, res);
@@ -93,7 +97,7 @@ async function handler(req, res) {
     if (!check.pro) {
       let asked = '';
       try {
-        const parsed = JSON.parse(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body || '{}'));
+        const parsed = JSON.parse(Buffer.isBuffer(body) ? body.toString('utf8') : String(body || '{}'));
         asked = String(parsed.model || '');
       } catch (e) {}
       if (asked && !FREE_MODELS.has(asked)) {
@@ -128,7 +132,6 @@ async function handler(req, res) {
     Authorization: API_KEY ? `Bearer ${API_KEY}` : 'Bearer public'
   };
 
-  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req);
 
   let upstream;
   try {
