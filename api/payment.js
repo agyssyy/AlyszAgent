@@ -1,7 +1,11 @@
-// POST /api/payment - create a Tripay QRIS invoice (closed payment), or a
-// local demo invoice when Tripay credentials are absent.
+// POST /api/payment - create a payment invoice. Midtrans Snap is used when
+// MIDTRANS_SERVER_KEY is set, Tripay QRIS when its credentials are set, and a
+// local demo invoice otherwise.
 //
 // Env vars:
+//   MIDTRANS_SERVER_KEY  - Midtrans server key (sandbox or production)
+//   MIDTRANS_CLIENT_KEY  - optional client key (exposed, for Snap.js)
+//   MIDTRANS_BASE        - optional API base, e.g. https://api.sandbox.midtrans.com
 //   TRIPAY_API_KEY       - merchant API key (sandbox or production)
 //   TRIPAY_PRIVATE_KEY   - merchant private key
 //   TRIPAY_MERCHANT_CODE - merchant code (e.g. T0001)
@@ -13,6 +17,9 @@
 
 const crypto = require('crypto');
 const { pack, getQuota } = require('./lib');
+
+const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
+const MIDTRANS_BASE = (process.env.MIDTRANS_BASE || 'https://api.midtrans.com').replace(/\/$/, '');
 
 const TRIPAY_BASE = (process.env.TRIPAY_BASE || 'https://tripay.co.id/api').replace(/\/$/, '');
 const MERCHANT = process.env.TRIPAY_MERCHANT_CODE || '';
@@ -58,7 +65,47 @@ async function handler(req, res) {
   const ref = 'AG-' + plan + '-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
 
   let invoice;
-  if (MERCHANT && API_KEY && PRIVATE_KEY) {
+  if (MIDTRANS_SERVER_KEY) {
+    // --- real Midtrans Snap transaction -----------------------------------
+    const payload = {
+      transaction_details: { order_id: ref, gross_amount: amount },
+      item_details: [{ id: plan, price: amount, quantity: 1, name: PLANS[plan].label }],
+      customer_details: {
+        first_name: 'AlyszAgent',
+        email: body.email || 'user@alagent.app',
+        phone: body.phone || '08123456789'
+      },
+      callbacks: { finish: origin + '/payment.html?ref=' + encodeURIComponent(ref) },
+      expiry: { unit: 'minutes', duration: 60 }
+    };
+    let r;
+    try {
+      r = await fetch(MIDTRANS_BASE + '/snap/v1/transactions', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Basic ' + Buffer.from(MIDTRANS_SERVER_KEY + ':').toString('base64'),
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      res.status(502).json({ error: 'gateway_unreachable', detail: String(e.message || e) });
+      return;
+    }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.token) {
+      res.status(502).json({ error: 'gateway_error', detail: (data && data.error_messages) || data });
+      return;
+    }
+    invoice = {
+      mode: 'midtrans', ref, plan, amount,
+      token: data.token,
+      checkout_url: data.redirect_url || null,
+      payment_name: 'Midtrans Snap',
+      expires_at: Date.now() + 3600 * 1000
+    };
+  } else if (MERCHANT && API_KEY && PRIVATE_KEY) {
     // --- real Tripay QRIS invoice -----------------------------------------
     const payload = {
       method: CHANNEL,
@@ -102,7 +149,7 @@ async function handler(req, res) {
       expires_at: d.expired_time ? d.expired_time * 1000 : Date.now() + 3600 * 1000
     };
   } else {
-    // --- mock mode (no Tripay credentials yet) -----------------------------
+    // --- mock mode (no gateway credentials yet) ----------------------------
     invoice = {
       mode: 'mock', ref, plan, amount,
       checkout_url: '/payment.html?ref=' + encodeURIComponent(ref),

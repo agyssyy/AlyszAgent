@@ -90,7 +90,7 @@
       }
 
       if (d.mode === 'mock') showMockPayment(d, plan);
-      else showQRIS(d, plan);
+      else showPayment(d, plan);
     } catch (e) {
       showErr('Network error: ' + e.message);
       btn.disabled = false; btn.textContent = 'Try Again';
@@ -104,9 +104,10 @@
       '<button class="cta" style="margin-top:1rem" onclick="simulatePaid(\'' + d.ref + '\',\'' + plan + '\')">Simulate Payment (test)</button>');
   }
 
-  // Real QRIS: open Tripay checkout in a popup, then poll /api/status?ref=….
-  // Tripay verifies the invoice server-side before Pro is granted.
-  function showQRIS(d, plan) {
+  // Real payment (Midtrans Snap or Tripay QRIS): open the checkout page in a
+  // popup, then poll /api/status?ref=… The gateway verifies the invoice
+  // server-side before Pro is granted.
+  function showPayment(d, plan) {
     showOk('Please pay via ' + (d.payment_name || 'QRIS') + '. The payment page will open in a popup.<br>' +
       'Invoice: <code>' + d.ref + '</code> · ' + rupiah(d.amount) +
       '<br><br>Keep this page open until the payment finishes.');

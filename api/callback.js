@@ -1,16 +1,17 @@
-// POST /api/callback - Tripay payment notification webhook.
+// POST /api/callback - payment notification webhook (Midtrans or Tripay).
 //
-// Tripay POSTs here after a payment is received. The signature is
-// X-Callback-Signature = HMAC-SHA256(raw JSON body, private key), so the raw
-// body must be verified before parsing.
+// Midtrans: signature_key = SHA512(order_id + status_code + gross_amount +
+// server_key). Tripay: X-Callback-Signature = HMAC-SHA256(raw body, private
+// key). The raw body is verified before parsing.
 //
-// The callback comes from Tripay's server, not the buyer's browser, so it
-// cannot set the buyer's Pro cookie. It only acknowledges (and logs) the
-// payment; the browser polls /api/status?ref=... which re-checks the invoice
-// against Tripay and grants Pro there.
+// The callback comes from the gateway's server, not the buyer's browser, so it
+// cannot set the buyer's Pro cookie. It only acknowledges the payment; the
+// browser polls /api/status?ref=... which re-checks the invoice against the
+// gateway and grants Pro there.
 
 const crypto = require('crypto');
 
+const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
 const PRIVATE_KEY = process.env.TRIPAY_PRIVATE_KEY || '';
 
 async function rawBody(req) {
@@ -29,8 +30,29 @@ async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).end(); return; }
 
   const raw = await rawBody(req);
-  const sig = req.headers['x-callback-signature'] || '';
+  let body = {};
+  try { body = JSON.parse(raw.toString('utf8') || '{}'); } catch {}
 
+  // --- Midtrans notification ----------------------------------------------
+  if (body.signature_key && MIDTRANS_SERVER_KEY) {
+    const valid = crypto.createHash('sha512')
+      .update(body.order_id + body.status_code + body.gross_amount + MIDTRANS_SERVER_KEY)
+      .digest('hex');
+    if (valid !== body.signature_key) {
+      console.error('midtrans signature mismatch');
+      res.status(403).json({ success: false, message: 'Invalid signature' });
+      return;
+    }
+    console.log('midtrans notification', {
+      order_id: body.order_id, status: body.transaction_status,
+      fraud: body.fraud_status, method: body.payment_type
+    });
+    res.status(200).json({ success: true });
+    return;
+  }
+
+  // --- Tripay callback ------------------------------------------------------
+  const sig = req.headers['x-callback-signature'] || '';
   if (PRIVATE_KEY) {
     const valid = crypto.createHmac('sha256', PRIVATE_KEY).update(raw).digest('hex');
     if (valid !== sig) {
@@ -39,9 +61,6 @@ async function handler(req, res) {
       return;
     }
   }
-
-  let body = {};
-  try { body = JSON.parse(raw.toString('utf8') || '{}'); } catch {}
 
   if (body.status !== 'PAID') {
     res.status(200).json({ success: true });

@@ -1,14 +1,32 @@
 // GET /api/status - return the calling user's quota / pro status.
-// Optional ?ref=AG-...&reference=T...: when the Tripay invoice for that ref is
-// PAID (verified against Tripay's API, never trusted from the browser), Pro is
-// granted here because the webhook cannot set the buyer's cookie.
-// In mock mode (no Tripay credentials) ?mock=1 with a matching pending invoice
-// is accepted, since there is no real payment to verify.
+// Optional ?ref=AG-...&reference=T...: when the invoice for that ref is PAID
+// (verified against the payment gateway's API, never trusted from the
+// browser), Pro is granted here because the webhook cannot set the buyer's
+// cookie.
+// In mock mode (no gateway credentials) ?mock=1 with a matching pending
+// invoice is accepted, since there is no real payment to verify.
 const { getQuota, saveQuota, freeQuota, grantedPro, unpack, pack, planFromRef } = require('./lib');
+
+const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
+const MIDTRANS_BASE = (process.env.MIDTRANS_BASE || 'https://api.midtrans.com').replace(/\/$/, '');
 
 const TRIPAY_BASE = (process.env.TRIPAY_BASE || 'https://tripay.co.id/api').replace(/\/$/, '');
 const API_KEY = process.env.TRIPAY_API_KEY || '';
 const PRO_DAYS = 30;
+
+async function midtransPaid(orderId) {
+  const r = await fetch(MIDTRANS_BASE + '/v2/' + encodeURIComponent(orderId) + '/status', {
+    headers: {
+      'Authorization': 'Basic ' + Buffer.from(MIDTRANS_SERVER_KEY + ':').toString('base64'),
+      'Accept': 'application/json'
+    },
+    cache: 'no-store'
+  });
+  const d = await r.json().catch(() => ({}));
+  const paid = d.transaction_status === 'settlement' ||
+    (d.transaction_status === 'capture' && d.fraud_status === 'accept');
+  return !!(r.ok && paid && d.order_id === orderId);
+}
 
 async function tripayPaid(reference) {
   const r = await fetch(TRIPAY_BASE + '/transaction/detail?reference=' + encodeURIComponent(reference), {
@@ -31,9 +49,10 @@ module.exports = async function (req, res) {
     const inv = unpack('alagent_inv', req);
     const plan = planFromRef(ref);
     if (plan && inv && inv.ref === ref) {
-      const verified = API_KEY && reference
-        ? await tripayPaid(reference).catch(() => false)
-        : (!API_KEY && mock); // mock mode only, no real gateway configured
+      let verified = false;
+      if (MIDTRANS_SERVER_KEY) verified = await midtransPaid(ref).catch(() => false);
+      else if (API_KEY && reference) verified = await tripayPaid(reference).catch(() => false);
+      else if (!API_KEY && mock) verified = true; // mock mode only
       if (verified) {
         const exp = Date.now() + PRO_DAYS * 86400 * 1000;
         pack('alagent_pro', { pro: true, plan, exp, ref }, res, PRO_DAYS + 2);

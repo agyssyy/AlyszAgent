@@ -39,8 +39,13 @@ vercel.json       rewrite: /zen/:path* -> /api/zen?path=:path*
   - `ALAGENT_API_KEY` - gateway access key (legacy alias: `HAROUTER_API_KEY`)
   - `ALAGENT_UPSTREAM` - gateway base URL (legacy alias: `HAROUTER_UPSTREAM`)
   - `ALAGENT_SIGN_SECRET` - HMAC secret for the signed quota/pro cookies
+  - `MIDTRANS_SERVER_KEY` - Midtrans server key; when set, checkout uses
+    Midtrans Snap (sandbox or production)
+  - `MIDTRANS_CLIENT_KEY` - optional Midtrans client key (public)
+  - `MIDTRANS_BASE` - optional API base (`https://api.midtrans.com` default;
+    `https://api.sandbox.midtrans.com` for sandbox)
   - `TRIPAY_API_KEY`, `TRIPAY_PRIVATE_KEY`, `TRIPAY_MERCHANT_CODE` - Tripay
-    merchant credentials (empty -> mock payment mode)
+    merchant credentials (fallback gateway; empty -> mock payment mode)
   - `TRIPAY_BASE` - optional API base (`https://tripay.co.id/api` default;
     `https://tripay.co.id/api-sandbox` for sandbox)
   - `TRIPAY_METHOD` - optional payment channel code (default `QRIS`)
