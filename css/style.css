@@ -873,6 +873,7 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
 .cw-main.is-prev .cw-tabs,.cw-main.is-prev .cw-note,.cw-main.is-prev .cw-editor{display:none}
 
 @media (max-width:980px){
+  .st-chat-only.is-split .st-ws{grid-template-columns:minmax(0,1fr)}
   .st-chat-only.is-split{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
   .st-chat-only.is-split #stMsgs{padding:12px}
   .st-ws{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "m"}
