@@ -309,6 +309,14 @@
     convo.push({ role: 'user', content: message });
     const node = addMsg('bot');
     node.bubble.innerHTML = '<span class="typing" aria-label="typing"><i></i><i></i><i></i></span>';
+    const t0 = Date.now();
+    const st = document.createElement('span');
+    st.className = 'st-status';
+    st.innerHTML = '<i class="st-spin" aria-hidden="true"></i><span class="st-st-t">Thinking\u2026</span><span class="st-st-time">0s</span>';
+    node.meta.appendChild(st);
+    const stT = st.querySelector('.st-st-t'), stTime = st.querySelector('.st-st-time');
+    let sawText = false, statusKind = 'run';
+    const clock = setInterval(() => { stTime.textContent = Math.round((Date.now() - t0) / 1000) + 's'; }, 500);
     busy = true; $('stSend').textContent = 'Stop';
     ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 180000);
@@ -397,6 +405,12 @@
             text += d.content;
             node.bubble.textContent = text;
             msgs.scrollTop = msgs.scrollHeight;
+            if (!sawText) { sawText = true; stT.textContent = codeMode ? 'Building\u2026' : 'Writing\u2026'; }
+            if (codeMode) {
+              const m = /file:\s*(\S+)/g; let last = null, g;
+              while ((g = m.exec(text))) last = g[1];
+              if (last) stT.textContent = 'Writing ' + last.replace(/[`*]+/g, '');
+            }
             if (text.length > 400 && text.length - lastCheck > 80) {
               lastCheck = text.length;
               if (loopTail(text)) { looped = true; ctrl.abort(); break; }
@@ -406,6 +420,7 @@
       }
       if (codeMode && text.trim()) mountCode(node.bubble, text.trim());
       else node.bubble.innerHTML = renderLite(text.trim() || '(empty stream)');
+      statusKind = 'ok';
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
       if (e.name === 'AbortError') {
@@ -421,6 +436,13 @@
         convo.pop();
       }
     } finally {
+      clearInterval(clock);
+      if (statusKind === 'ok') {
+        stT.textContent = 'Done \u00b7 ' + Math.round((Date.now() - t0) / 1000) + 's';
+        stTime.remove();
+        st.classList.add('is-done');
+        setTimeout(() => st.remove(), 1600);
+      } else st.remove();
       clearTimeout(timer); ctrl = null; busy = false; $('stSend').textContent = 'Send'; input.focus();
     }
   }
