@@ -107,7 +107,7 @@
         model: state.model,
         stream: true,
         messages: full,
-        max_tokens: mode === 'code' ? 8000 : 1200,
+        max_tokens: mode === 'code' ? 8000 : 4000,
         temperature: 0.7,
         top_p: 0.95,
         frequency_penalty: 0.3,
@@ -887,7 +887,7 @@
     wsStatus('Thinking\u2026');
     node.meta.appendChild(st);
     const stT = st.querySelector('.st-st-t'), stTime = st.querySelector('.st-st-time');
-    let sawText = false, statusKind = 'run';
+    let sawText = false, statusKind = 'run', thinkChars = 0;
     const clock = setInterval(() => { stTime.textContent = Math.round((Date.now() - t0) / 1000) + 's'; }, 500);
     busy = true; $('stSend').textContent = 'Stop';
     ctrl = new AbortController();
@@ -921,6 +921,7 @@
       }
 
       readQuotaHeaders(res);
+      let servedFallback = res.headers.get('X-Alagent-Fallback') || '';
 
       if (!res.ok) {
         const raw = await res.text().catch(() => '');
@@ -953,51 +954,78 @@
         return;
       }
 
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = '';
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let idx;
-        while ((idx = buf.indexOf('\n')) !== -1) {
-          const line = buf.slice(0, idx).trim();
-          buf = buf.slice(idx + 1);
-          if (!line.startsWith('data:')) continue;
-          const payloadText = line.slice(5).trim();
-          if (!payloadText || payloadText === '[DONE]') continue;
-          let chunk;
-          try { chunk = JSON.parse(payloadText); } catch (e) { continue; }
-          if (chunk.error) throw new Error((chunk.error.message || JSON.stringify(chunk.error)).slice(0, 300));
-          const ch = Array.isArray(chunk.choices) && chunk.choices[0];
-          if (!ch) continue;
-          const d = ch.delta || {};
-          const part = typeof d.content === 'string' && d.content ? d.content :
-            (ch.message && typeof ch.message.content === 'string' && ch.message.content ? ch.message.content : '');
-          if (part) {
-            text += part;
-            node.bubble.textContent = text;
-            msgs.scrollTop = msgs.scrollHeight;
-            if (!sawText) { sawText = true; stT.textContent = codeMode ? 'Building\u2026' : 'Writing\u2026'; wsStatus(stT.textContent); }
-            if (codeMode) {
-              const m = /file:\s*(\S+)/g; let last = null, g;
-              while ((g = m.exec(text))) last = g[1];
-              if (last) { stT.textContent = 'Writing ' + last.replace(/[`*]+/g, ''); wsStatus(stT.textContent); }
+      const readStream = async () => {
+        text = '';
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let idx;
+          while ((idx = buf.indexOf('\n')) !== -1) {
+            const line = buf.slice(0, idx).trim();
+            buf = buf.slice(idx + 1);
+            if (!line.startsWith('data:')) continue;
+            const payloadText = line.slice(5).trim();
+            if (!payloadText || payloadText === '[DONE]') continue;
+            let chunk;
+            try { chunk = JSON.parse(payloadText); } catch (e) { continue; }
+            if (chunk.error) throw new Error((chunk.error.message || JSON.stringify(chunk.error)).slice(0, 300));
+            const ch = Array.isArray(chunk.choices) && chunk.choices[0];
+            if (!ch) continue;
+            const d = ch.delta || {};
+            const part = typeof d.content === 'string' && d.content ? d.content :
+              (ch.message && typeof ch.message.content === 'string' && ch.message.content ? ch.message.content : '');
+            const think = typeof d.reasoning_content === 'string' ? d.reasoning_content : '';
+            if (think && !sawText) {
+              // reasoning models spend a while thinking silently: show it so
+              // the turn never looks dead.
+              thinkChars += think.length;
+              stT.textContent = 'Thinking\u2026 ' + thinkChars + ' chars';
+              wsStatus(stT.textContent);
             }
-            if (text.length > 400 && text.length - lastCheck > 80) {
-              lastCheck = text.length;
-              const cut = loopCut(text);
-              if (cut > 0) {
-                text = text.slice(0, cut).replace(/[\s\n]+$/, '');
-                node.bubble.textContent = text;
-                looped = true; ctrl.abort(); break;
+            if (part) {
+              text += part;
+              node.bubble.textContent = text;
+              msgs.scrollTop = msgs.scrollHeight;
+              if (!sawText) { sawText = true; stT.textContent = codeMode ? 'Building\u2026' : 'Writing\u2026'; wsStatus(stT.textContent); }
+              if (codeMode) {
+                const m = /file:\s*(\S+)/g; let last = null, g;
+                while ((g = m.exec(text))) last = g[1];
+                if (last) { stT.textContent = 'Writing ' + last.replace(/[`*]+/g, ''); wsStatus(stT.textContent); }
+              }
+              if (text.length > 400 && text.length - lastCheck > 80) {
+                lastCheck = text.length;
+                const cut = loopCut(text);
+                if (cut > 0) {
+                  text = text.slice(0, cut).replace(/[\s\n]+$/, '');
+                  node.bubble.textContent = text;
+                  looped = true; ctrl.abort(); break;
+                }
               }
             }
           }
         }
+        return text.trim();
+      };
+
+      let trimmed = await readStream();
+      // Some models occasionally close the stream without any text. Ask once
+      // more before giving up, instead of leaving an empty bubble.
+      if (!trimmed && !looped && (isPro || lastQuota == null || lastQuota > 0)) {
+        stT.textContent = 'No reply yet, retrying\u2026'; wsStatus(stT.textContent);
+        node.bubble.innerHTML = '<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span>';
+        sawText = false;
+        const again = await fetch(live.url, { method: 'POST', headers: zenHeaders(), body: JSON.stringify(prepareZen(convo).payload), signal: ctrl.signal });
+        if (again.ok && again.body) {
+          res = again;
+          servedFallback = again.headers.get('X-Alagent-Fallback') || servedFallback;
+          trimmed = await readStream();
+        }
       }
-      const trimmed = text.trim();
+      if (servedFallback) node.meta.textContent = labelOf(servedFallback) + ' \u00b7 AlyszAgent';
       if (codeMode && trimmed) { mountCode(node.bubble, trimmed); wsIngest(trimmed); }
       else {
         const got = trimmed ? wsIngest(trimmed) : 0;
@@ -1005,9 +1033,13 @@
           mountCode(node.bubble, trimmed);
           if (mode !== 'code') { mode = 'code'; sway(false); }
         } else {
-          node.bubble.innerHTML = renderLite(trimmed || 'The model returned an empty reply — try again in a moment. If it keeps happening, a different model may work better.');
+          node.bubble.innerHTML = renderLite(trimmed || 'The model returned an empty reply. Try again, or pick another model from the list.');
+          if (!trimmed) node.bubble.insertAdjacentHTML('beforeend',
+            '<p class="st-note">This model may be busy or may need a moment to warm up \u2014 the message was sent twice.</p>');
         }
       }
+      if (servedFallback && trimmed) node.bubble.insertAdjacentHTML('beforeend',
+        '<p class="st-note">' + esc(labelOf(state.model)) + ' is not available on this deployment yet \u2014 answered by ' + esc(labelOf(servedFallback)) + '.</p>');
       statusKind = 'ok';
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {

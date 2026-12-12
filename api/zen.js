@@ -33,6 +33,34 @@ const FREE_MODELS = new Set([
 // Allowed in public list; display names live in js/studio.js only.
 const HIDDEN_MODELS = new Set([]);
 
+// The gateway key may only open a few models. When a request asks for a model
+// this key cannot use, retry on the first one it can, so the chat never dies
+// with a bare "model locked" for a model the UI was happy to offer.
+const FALLBACK_MODELS = ['beam-1.0-contributor', 'minimax-m3.1-flash'];
+
+function modelOf(body) {
+  try {
+    const j = JSON.parse(Buffer.isBuffer(body) ? body.toString('utf8') : String(body || '{}'));
+    return j && typeof j.model === 'string' ? j.model : '';
+  } catch (e) { return ''; }
+}
+
+function withModel(body, model) {
+  try {
+    const j = JSON.parse(Buffer.isBuffer(body) ? body.toString('utf8') : String(body || '{}'));
+    j.model = model;
+    return JSON.stringify(j);
+  } catch (e) { return body; }
+}
+
+async function isLockedReply(r) {
+  if (r.status !== 403 && r.status !== 404) return false;
+  try {
+    const text = await r.clone().text();
+    return /model_locked|model_not_found|Pro-only|not available/i.test(text);
+  } catch (e) { return false; }
+}
+
 // Free users pay one request per chat call; Pro users are unlimited.
 function consumeQuota(req, res) {
   const q = getQuota(req, res);
@@ -184,13 +212,23 @@ async function handler(req, res) {
   };
 
 
-  let upstream;
+  let upstream, servedBy = '';
   try {
     upstream = await fetch(upstreamUrl, { method: req.method, headers, body });
     // A gateway that rejects the extra sampling fields gets one clean retry,
     // so shaping can never break a model that is stricter than OpenAI.
     if (shaped && upstream.status === 400) {
       upstream = await fetch(upstreamUrl, { method: req.method, headers, body: rawBody });
+    }
+    // The key cannot open the requested model: retry on one it can.
+    if (req.method === 'POST' && await isLockedReply(upstream)) {
+      const asked = modelOf(body);
+      const alt = FALLBACK_MODELS.filter(m => m !== asked);
+      for (const m of alt) {
+        const retry = await fetch(upstreamUrl, { method: req.method, headers, body: withModel(body, m) });
+        upstream = retry;
+        if (!(await isLockedReply(retry))) { servedBy = m; break; }
+      }
     }
   } catch (err) {
     res.setHeader('Content-Type', 'application/json');
@@ -203,6 +241,7 @@ async function handler(req, res) {
     if (['connection','keep-alive','transfer-encoding','content-length','content-encoding','date','server','cf-ray'].includes(k.toLowerCase())) continue;
     res.setHeader(k, v);
   }
+  if (servedBy) res.setHeader('X-Alagent-Fallback', servedBy);
   if (!upstream.headers.get('content-type')) res.setHeader('Content-Type', 'application/json');
   res.status(upstream.status);
 
