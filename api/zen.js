@@ -20,7 +20,11 @@
 const DEFAULT_UPSTREAM_B64 = 'aHR0cHM6Ly9hcGkuaGFyb3V0ZXIubXkuaWQ=';
 const UPSTREAM = process.env.ALAGENT_UPSTREAM || process.env.HAROUTER_UPSTREAM
   || Buffer.from(DEFAULT_UPSTREAM_B64, 'base64').toString('utf8');
-const API_KEY = process.env.ALAGENT_API_KEY || process.env.HAROUTER_API_KEY || '';
+// One or more keys, comma separated: "keyA,keyB". They are tried in order,
+// so an expired or model-limited key never leaves the chat dead.
+const API_KEYS = (process.env.ALAGENT_API_KEY || process.env.HAROUTER_API_KEY || '')
+  .split(',').map(k => k.trim()).filter((k, i, a) => k && a.indexOf(k) === i);
+if (!API_KEYS.length) API_KEYS.push('');
 
 const { getQuota, saveQuota, freeQuota, grantedPro } = require('./lib');
 
@@ -205,27 +209,31 @@ async function handler(req, res) {
   let upstreamPath = path.replace(/^v1\//, '').replace(/^zen\//, '');
   const upstreamUrl = `${UPSTREAM}/v1/${upstreamPath}${qs}`;
 
-  const headers = {
+  const baseHeaders = {
     'Content-Type': req.headers['content-type'] || 'application/json',
-    Accept: req.headers.accept || 'text/event-stream',
-    Authorization: API_KEY ? `Bearer ${API_KEY}` : 'Bearer public'
+    Accept: req.headers.accept || 'text/event-stream'
   };
+  const authHeaders = key => ({ ...baseHeaders, Authorization: key ? `Bearer ${key}` : 'Bearer public' });
 
-
-  let upstream, servedBy = '';
+  let upstream, servedBy = '', servedKey = 0;
   try {
-    upstream = await fetch(upstreamUrl, { method: req.method, headers, body });
+    upstream = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[0]), body });
     // A gateway that rejects the extra sampling fields gets one clean retry,
     // so shaping can never break a model that is stricter than OpenAI.
     if (shaped && upstream.status === 400) {
-      upstream = await fetch(upstreamUrl, { method: req.method, headers, body: rawBody });
+      upstream = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[0]), body: rawBody });
     }
-    // The key cannot open the requested model: retry on one it can.
+    // The key cannot open the requested model: retry with the next key.
+    for (let i = 1; i < API_KEYS.length && req.method === 'POST' && await isLockedReply(upstream); i++) {
+      const retry = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[i]), body });
+      upstream = retry; servedKey = i;
+    }
+    // Still locked on every key: answer with a model that is available.
     if (req.method === 'POST' && await isLockedReply(upstream)) {
       const asked = modelOf(body);
       const alt = FALLBACK_MODELS.filter(m => m !== asked);
       for (const m of alt) {
-        const retry = await fetch(upstreamUrl, { method: req.method, headers, body: withModel(body, m) });
+        const retry = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[servedKey]), body: withModel(body, m) });
         upstream = retry;
         if (!(await isLockedReply(retry))) { servedBy = m; break; }
       }
