@@ -69,9 +69,49 @@ function grantedPro(req) {
 // The callback has no access to the buyer's browser cookies, so the plan is
 // encoded in the ref Tripay echoes back to us.
 const PLANS = ['pro', 'max'];
+
+// Prices in IDR. Manual QR mode adds a small unique offset per invoice so each
+// transfer amount is distinguishable (the owner matches receipts by amount).
+const IDR_PER_USD = Number(process.env.IDR_PER_USD || 16500);
+const PLAN_USD = { pro: 3.5, max: 6 };
+const PLAN_LABEL = { pro: 'AlyszAgent Pro', max: 'AlyszAgent Max' };
+function planAmount(plan, ref) {
+  const base = Math.round((PLAN_USD[plan] || 0) * IDR_PER_USD);
+  if (!ref) return base;
+  const h = crypto.createHash('sha256').update('amt:' + ref).digest();
+  return base + 100 + (h[0] % 900); // base + 100..999, unique-ish per ref
+}
+
+// Manual approval code, signed with ADMIN_SECRET (or the site secret):
+// <ref>.<plan>.<exp>.<hmac>-<amount>. The amount is informational for the
+// owner; only ref/plan/exp are signed.
+const ADMIN_SECRET = process.env.ADMIN_SECRET || SECRET;
+function approveCode(ref, plan, amount, days) {
+  const exp = Date.now() + (days || 30) * 86400 * 1000;
+  const body = ref + '.' + plan + '.' + exp;
+  const mac = crypto.createHmac('sha256', ADMIN_SECRET).update('approve:' + body).digest('base64url').slice(0, 32);
+  return body + '.' + mac + (amount ? '-' + amount : '');
+}
+function checkApproveCode(code) {
+  const parts = String(code || '').trim().split('.');
+  if (parts.length !== 4) return { ok: false, reason: 'malformed' };
+  const [ref, plan, exp, last] = parts;
+  const mac = String(last).split('-')[0];
+  const body = ref + '.' + plan + '.' + exp;
+  const want = crypto.createHmac('sha256', ADMIN_SECRET).update('approve:' + body).digest('base64url').slice(0, 32);
+  if (mac !== want) return { ok: false, reason: 'signature' };
+  if (!PLANS.includes(plan)) return { ok: false, reason: 'plan' };
+  if (Number(exp) < Date.now()) return { ok: false, reason: 'expired' };
+  return { ok: true, ref, plan, exp: Number(exp) };
+}
 function planFromRef(ref) {
   const m = /^AG-(pro|max)-/.exec(String(ref || ''));
   return m ? m[1] : null;
 }
 
-module.exports = { sign, pack, unpack, freeQuota, getQuota, saveQuota, grantedPro, todayKey, PLANS, planFromRef };
+
+
+module.exports = {
+  sign, pack, unpack, freeQuota, getQuota, saveQuota, grantedPro, todayKey,
+  PLANS, planFromRef, planAmount, PLAN_LABEL, approveCode, checkApproveCode
+};

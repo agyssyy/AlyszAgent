@@ -3,6 +3,8 @@
 // local demo invoice otherwise.
 //
 // Env vars:
+//   GOPAY_QRIS           - owner's GoPay QRIS payload (manual QR mode)
+//   GOPAY_NAME           - payee name shown in manual QR mode
 //   MIDTRANS_SERVER_KEY  - Midtrans server key (sandbox or production)
 //   MIDTRANS_CLIENT_KEY  - optional client key (exposed, for Snap.js)
 //   MIDTRANS_BASE        - optional API base, e.g. https://api.sandbox.midtrans.com
@@ -16,7 +18,10 @@
 //   (empty credentials -> mock mode: payment succeeds via the simulate button)
 
 const crypto = require('crypto');
-const { pack, getQuota } = require('./lib');
+const { pack, getQuota, planAmount } = require('./lib');
+
+const GOPAY_QRIS = process.env.GOPAY_QRIS || ''; // raw QRIS payload string
+const GOPAY_NAME = process.env.GOPAY_NAME || 'AlyszAgent';
 
 const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
 const MIDTRANS_BASE = (process.env.MIDTRANS_BASE || 'https://api.midtrans.com').replace(/\/$/, '');
@@ -31,7 +36,6 @@ const PLANS = {
   pro: { label: 'AlyszAgent Pro', amountUsd: 3.5, seats: 1 },
   max: { label: 'AlyszAgent Max', amountUsd: 6.0, seats: 4 }
 };
-const IDR_PER_USD = Number(process.env.IDR_PER_USD || 16500);
 const PRO_DAYS = 30;
 
 function siteOrigin(req) {
@@ -59,13 +63,27 @@ async function handler(req, res) {
   const { uid } = getQuota(req, res);
   const origin = siteOrigin(req);
 
-  const amount = Math.round(PLANS[plan].amountUsd * IDR_PER_USD);
   // The plan rides inside the ref because the Tripay callback never reaches
   // the buyer's browser, so it cannot read our signed cookie.
   const ref = 'AG-' + plan + '-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
+  // Unique per invoice (base + 100..999) so manual QR transfers can be told
+  // apart by amount alone.
+  const amount = planAmount(plan, ref);
 
   let invoice;
-  if (MIDTRANS_SERVER_KEY) {
+  if (GOPAY_QRIS && !MIDTRANS_SERVER_KEY && !(MERCHANT && API_KEY && PRIVATE_KEY)) {
+    // --- manual GoPay QR mode -----------------------------------------------
+    // The buyer scans the owner's QRIS, then an approval code (signed by the
+    // owner) unlocks Pro on the status page.
+    invoice = {
+      mode: 'manual', ref, plan, amount,
+      qris: GOPAY_QRIS,
+      payee: GOPAY_NAME,
+      checkout_url: '/payment.html?ref=' + encodeURIComponent(ref),
+      payment_name: 'GoPay QR (manual)',
+      expires_at: Date.now() + 3600 * 1000
+    };
+  } else if (MIDTRANS_SERVER_KEY) {
     // --- real Midtrans Snap transaction -----------------------------------
     const payload = {
       transaction_details: { order_id: ref, gross_amount: amount },

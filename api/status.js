@@ -5,7 +5,10 @@
 // cookie.
 // In mock mode (no gateway credentials) ?mock=1 with a matching pending
 // invoice is accepted, since there is no real payment to verify.
-const { getQuota, saveQuota, freeQuota, grantedPro, unpack, pack, planFromRef } = require('./lib');
+// In manual QR mode ?code=<approval code> redeems an owner-signed code, and
+// ?auto=1 lets the optional IMAP receipt-watcher match the amount on its own.
+const { getQuota, saveQuota, freeQuota, grantedPro, unpack, pack, planFromRef, checkApproveCode } = require('./lib');
+const imap = require('./imap');
 
 const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
 const MIDTRANS_BASE = (process.env.MIDTRANS_BASE || 'https://api.midtrans.com').replace(/\/$/, '');
@@ -43,6 +46,8 @@ module.exports = async function (req, res) {
   const ref = url.searchParams.get('ref') || '';
   const reference = url.searchParams.get('reference') || '';
   const mock = url.searchParams.get('mock') === '1';
+  const code = url.searchParams.get('code') || '';
+  const auto = url.searchParams.get('auto') === '1';
 
   let granted = false;
   if (!grantedPro(req) && ref) {
@@ -50,12 +55,24 @@ module.exports = async function (req, res) {
     const plan = planFromRef(ref);
     if (plan && inv && inv.ref === ref) {
       let verified = false;
-      if (MIDTRANS_SERVER_KEY) verified = await midtransPaid(ref).catch(() => false);
-      else if (API_KEY && reference) verified = await tripayPaid(reference).catch(() => false);
-      else if (!API_KEY && mock) verified = true; // mock mode only
+      let grantedPlan = plan;
+      let grantedExp = Date.now() + PRO_DAYS * 86400 * 1000;
+      if (MIDTRANS_SERVER_KEY) {
+        verified = await midtransPaid(ref).catch(() => false);
+      } else if (API_KEY && reference) {
+        verified = await tripayPaid(reference).catch(() => false);
+      } else if (code) {
+        // Owner-signed approval code (manual QR mode).
+        const c = checkApproveCode(code);
+        if (c.ok && c.ref === ref) { verified = true; grantedPlan = c.plan; grantedExp = c.exp; }
+      } else if (auto && imap.enabled()) {
+        // Receipt email matched by exact amount + time window.
+        verified = await imap.checkInbox(ref).catch(() => false);
+      } else if (!API_KEY && mock) {
+        verified = true; // mock mode only
+      }
       if (verified) {
-        const exp = Date.now() + PRO_DAYS * 86400 * 1000;
-        pack('alagent_pro', { pro: true, plan, exp, ref }, res, PRO_DAYS + 2);
+        pack('alagent_pro', { pro: true, plan: grantedPlan, exp: grantedExp, ref }, res, PRO_DAYS + 2);
         granted = true;
       }
     }

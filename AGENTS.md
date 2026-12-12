@@ -39,6 +39,21 @@ vercel.json       rewrite: /zen/:path* -> /api/zen?path=:path*
   - `ALAGENT_API_KEY` - gateway access key (legacy alias: `HAROUTER_API_KEY`)
   - `ALAGENT_UPSTREAM` - gateway base URL (legacy alias: `HAROUTER_UPSTREAM`)
   - `ALAGENT_SIGN_SECRET` - HMAC secret for the signed quota/pro cookies
+  - `GOPAY_QRIS` - your GoPay QRIS payload string. When set (and no gateway
+    keys), checkout switches to manual QR mode: the buyer scans your QR and
+    sends the exact invoice amount (base + 100..999 offset, unique per
+    invoice).
+  - `GOPAY_NAME` - payee name shown in manual QR mode
+  - `GOPAY_IMAP_HOST`, `GOPAY_IMAP_PORT` (993), `GOPAY_IMAP_USER`,
+    `GOPAY_IMAP_PASSWORD` - optional receipt-watcher. When set, `/api/status?
+    auto=1` checks this mailbox over IMAP and auto-grants Pro when exactly one
+    receipt email in the time window carries the invoice amount. Use a
+    dedicated mailbox + app password, filtered to receipts only.
+  - `GOPAY_IMAP_SSL` (`0` for plain IMAP), `GOPAY_IMAP_FOLDER` (`INBOX`),
+    `GOPAY_IMAP_WINDOW_MIN` (90), `GOPAY_IMAP_POLL_SEC` (60) - watcher tuning.
+  - `ADMIN_SECRET` - optional secret to sign manual approval codes (falls back
+    to `ALAGENT_SIGN_SECRET`). Owners redeem a code from the pay page with
+    `?code=<ref>.<plan>.<exp>.<hmac>-<amount>`.
   - `MIDTRANS_SERVER_KEY` - Midtrans server key; when set, checkout uses
     Midtrans Snap (sandbox or production)
   - `MIDTRANS_CLIENT_KEY` - optional Midtrans client key (public)

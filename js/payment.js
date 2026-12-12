@@ -15,6 +15,8 @@
     if (q && q.ref) p.set('ref', q.ref);
     if (q && q.reference) p.set('reference', q.reference);
     if (q && q.mock) p.set('mock', '1');
+    if (q && q.auto) p.set('auto', '1');
+    if (q && q.code) p.set('code', q.code);
     var s = p.toString();
     return '/api/status' + (s ? '?' + s : '');
   }
@@ -63,6 +65,16 @@
   }
   function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 
+  // Renders a QRIS payload as inline SVG with the vendored qrcode-generator.
+  function qrSvg(text) {
+    try {
+      var qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      return qr.createSvgTag({ cellSize: 6, margin: 8 });
+    } catch (e) { return '<code>' + text + '</code>'; }
+  }
+
   // --- checkout -------------------------------------------------------------
   async function checkout(plan) {
     var btn = document.getElementById('btn-' + plan);
@@ -90,6 +102,7 @@
       }
 
       if (d.mode === 'mock') showMockPayment(d, plan);
+      else if (d.mode === 'manual') showManualPayment(d, plan);
       else showPayment(d, plan);
     } catch (e) {
       showErr('Network error: ' + e.message);
@@ -103,6 +116,59 @@
       'Set <code>TRIPAY_API_KEY</code> in Vercel to enable real QRIS. ' +
       '<button class="cta" style="margin-top:1rem" onclick="simulatePaid(\'' + d.ref + '\',\'' + plan + '\')">Simulate Payment (test)</button>');
   }
+
+  // Manual GoPay QR: show the owner's QRIS, the exact amount to send, and an
+  // approval-code box. The page keeps polling so Pro can appear on its own
+  // once the receipt is matched (IMAP watcher) or the code is redeemed.
+  function showManualPayment(d, plan) {
+    var code = params.get('code') || '';
+    showOk(
+      'Scan this QR with GoPay and send <b>' + rupiah(d.amount) + '</b> (exact amount, it identifies your invoice).<br>' +
+      (d.qris ? '<div style="margin:12px auto;text-align:center">' + qrSvg(d.qris) + '</div>' : '') +
+      'Payee: <b>' + (d.payee || 'AlyszAgent') + '</b><br>' +
+      'Invoice: <code>' + d.ref + '</code>' +
+      '<div style="margin-top:1rem">After paying you will get an approval code. Redeem it here:<br>' +
+      '<input id="approve-code" placeholder="approval code" style="width:100%;margin-top:.5rem;padding:.6rem;border-radius:10px;border:1px solid #ccc"/>' +
+      '<button class="cta cta-primary" style="margin-top:.6rem" onclick="redeemCode(\'' + d.ref + '\')">Activate Pro</button></div>' +
+      '<div style="margin-top:.8rem;font-size:.85em;opacity:.7">Keep this page open. Pro activates automatically once the payment is confirmed.</div>'
+    );
+    var input = document.getElementById('approve-code');
+    if (input && code) { input.value = code; redeemCode(d.ref); }
+
+    var tries = 0;
+    var interval = setInterval(async function () {
+      tries++;
+      try {
+        var r = await fetch(statusUrl({ ref: d.ref, auto: true }), { credentials: 'include', cache: 'no-store' });
+        var s = await r.json();
+        if (s.pro) {
+          clearInterval(interval);
+          showProBadge(s.plan);
+          showOk('✓ Payment confirmed! Pro account active. <a href="/">Start chatting →</a>');
+        } else if (tries > 360) { // 30 min
+          clearInterval(interval);
+          showErr('Timed out. If you already paid, redeem your approval code or refresh this page.');
+        }
+      } catch (e) {}
+    }, 5000);
+  }
+
+  async function redeemCode(invoiceRef) {
+    var input = document.getElementById('approve-code');
+    var code = (input && input.value || '').trim();
+    if (!code) return showErr('Enter the approval code first.');
+    try {
+      var r = await fetch(statusUrl({ ref: invoiceRef, code: code }), { credentials: 'include', cache: 'no-store' });
+      var d = await r.json();
+      if (d.pro) {
+        showProBadge(d.plan);
+        showOk('✓ Code accepted! Pro account active. <a href="/">Start chatting →</a>');
+      } else {
+        showErr('Code not valid for this invoice (wrong signature, expired, or wrong invoice).');
+      }
+    } catch (e) { showErr('Network error: ' + e.message); }
+  }
+  window.redeemCode = redeemCode;
 
   // Real payment (Midtrans Snap or Tripay QRIS): open the checkout page in a
   // popup, then poll /api/status?ref=… The gateway verifies the invoice
