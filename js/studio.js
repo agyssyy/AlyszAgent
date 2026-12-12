@@ -398,6 +398,19 @@
     'try{window.sessionStorage.getItem("__probe")}catch(e2){try{Object.defineProperty(window,"sessionStorage",{configurable:true,value:s})}catch(_){}}' +
     '})()}try{window.sessionStorage.getItem("__probe")}catch(e3){}</script>';
 
+  // srcdoc iframes inherit the parent base URL, so a link to "/" or to a
+  // relative file would navigate the preview to AlyszAgent itself. Catch
+  // internal navigations inside the preview; keep external links working.
+  const NAV_SHIM = '<script>(function(){' +
+    'var ext=function(h){h=h||"";if(h.charAt(0)==="#")return false;' +
+    'return h.indexOf("//")===0||/^[a-z][a-z0-9+.-]*:/i.test(h)};' +
+    'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;' +
+    'var h=a.getAttribute("href");if(h&&ext(h))return;e.preventDefault();' +
+    'if(h&&h.charAt(0)==="#"&&h.length>1){var t=document.getElementById(h.slice(1));if(t)t.scrollIntoView();}' +
+    '},true);' +
+    'document.addEventListener("submit",function(e){var f=e.target;var act=f&&f.getAttribute&&f.getAttribute("action");if(act&&ext(act))return;e.preventDefault();},true);' +
+    '})();</script>';
+
   function composePreview(list) {
     const page = pageOf(list);
     if (!page) return '';
@@ -423,10 +436,15 @@
       const type = module ? ' type="module"' : '';
       return '<script' + type + '>\n' + f.code + '\n</script>';
     });
-    if (/<(?:head|body)[\s>]/i.test(html)) {
-      html = html.replace(/<(?:head|body)([^>]*)>/i, m => m + STORE_SHIM);
+    // A dummy base keeps any leftover relative navigation away from the real
+    // site: without it "/" resolves against AlyszAgent itself.
+    const BASE = '<base href="https://preview.invalid/">';
+    if (/<head[\s>]/i.test(html)) {
+      html = html.replace(/<head([^>]*)>/i, m => m + BASE + STORE_SHIM + NAV_SHIM);
+    } else if (/<body[\s>]/i.test(html)) {
+      html = html.replace(/<body([^>]*)>/i, m => BASE + STORE_SHIM + NAV_SHIM + m);
     } else {
-      html = STORE_SHIM + html;
+      html = BASE + STORE_SHIM + NAV_SHIM + html;
     }
     return html;
   }
