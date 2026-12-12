@@ -4,7 +4,7 @@
 // Body: { ref: 'AG-pro-...' } (optional; a fresh invoice `ref` is generated
 // from the plan + current time if not given).
 const crypto = require('crypto');
-const { approveCode, planAmount, PLANS, checkApproveCode } = require('./lib');
+const { approveCode, planAmount, planDays, PLANS, checkApproveCode } = require('./lib');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -30,11 +30,11 @@ module.exports = async function handler(req, res) {
   }
   let ref = String(body.ref || '');
   if (!ref) {
-    const m = /^AG-(pro|max)-/.exec(String(body.prefix || ''));
+    const m = /^AG-([a-z]+(?:_year)?)-/.exec(String(body.prefix || ''));
     ref = 'AG-' + plan + '-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
     if (m) ref = 'AG-' + m[1] + '-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
   }
   const amount = planAmount(plan, ref);
-  const code = approveCode(ref, plan, amount);
-  res.status(200).json({ ref, plan, amount, code, expires_in_days: 30 });
+  const code = approveCode(ref, plan, amount, planDays(plan));
+  res.status(200).json({ ref, plan, amount, code, expires_in_days: planDays(plan) });
 };

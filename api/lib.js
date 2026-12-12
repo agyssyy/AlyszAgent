@@ -68,13 +68,18 @@ function grantedPro(req) {
 // Invoice refs look like AG-<plan>-<time>-<random>, e.g. AG-pro-m5x2k1-a1b2c3.
 // The callback has no access to the buyer's browser cookies, so the plan is
 // encoded in the ref Tripay echoes back to us.
-const PLANS = ['pro', 'max'];
+const PLANS = ['starter', 'pro', 'max', 'ultra', 'pro_year', 'max_year'];
+const PLAN_DAYS = { starter: 30, pro: 30, max: 30, ultra: 30, pro_year: 365, max_year: 365 };
 
 // Prices in IDR. Manual QR mode adds a small unique offset per invoice so each
 // transfer amount is distinguishable (the owner matches receipts by amount).
 const IDR_PER_USD = Number(process.env.IDR_PER_USD || 16500);
-const PLAN_USD = { pro: 3.5, max: 6 };
-const PLAN_LABEL = { pro: 'AlyszAgent Pro', max: 'AlyszAgent Max' };
+const PLAN_USD = { starter: 1.5, pro: 3.5, max: 6, ultra: 12, pro_year: 35, max_year: 60 };
+const PLAN_LABEL = {
+  starter: 'AlyszAgent Starter', pro: 'AlyszAgent Pro', max: 'AlyszAgent Max', ultra: 'AlyszAgent Ultra',
+  pro_year: 'AlyszAgent Pro (1 year)', max_year: 'AlyszAgent Max (1 year)'
+};
+function planDays(plan) { return PLAN_DAYS[plan] || 30; }
 function planAmount(plan, ref) {
   const base = Math.round((PLAN_USD[plan] || 0) * IDR_PER_USD);
   if (!ref) return base;
@@ -105,13 +110,13 @@ function checkApproveCode(code) {
   return { ok: true, ref, plan, exp: Number(exp) };
 }
 function planFromRef(ref) {
-  const m = /^AG-(pro|max)-/.exec(String(ref || ''));
-  return m ? m[1] : null;
+  const m = /^AG-([a-z]+(?:_year)?)-/.exec(String(ref || ''));
+  return m && PLANS.includes(m[1]) ? m[1] : null;
 }
 
 
 
 module.exports = {
   sign, pack, unpack, freeQuota, getQuota, saveQuota, grantedPro, todayKey,
-  PLANS, planFromRef, planAmount, PLAN_LABEL, approveCode, checkApproveCode
+  PLANS, planFromRef, planAmount, PLAN_LABEL, planDays, approveCode, checkApproveCode
 };

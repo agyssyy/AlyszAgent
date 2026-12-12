@@ -9,6 +9,44 @@
   if (ref) showInvoice(ref, reference, planParam);
   else pollStatus();
 
+  // Billing period switch. Yearly reuses the same plan with a longer
+  // duration, priced at 10 months.
+  var billMode = 'month';
+  var YEARLY = { pro: 'pro_year', max: 'max_year' };
+  function planFor(plan) { return billMode === 'year' ? (YEARLY[plan] || plan) : plan; }
+  window.planFor = planFor;
+
+  (function wireBilling() {
+    var sw = document.getElementById('billSwitch');
+    if (!sw) return;
+    var ind = sw.querySelector('.bill-ind');
+    var btns = [].slice.call(sw.querySelectorAll('.bill-btn'));
+    var PRICE = { 'btn-pro': [3.5, 35], 'btn-max': [6, 60] };
+    function place() {
+      var b = btns.filter(function (x) { return x.classList.contains('is-on'); })[0] || btns[0];
+      ind.style.width = b.offsetWidth + 'px';
+      ind.style.transform = 'translateX(' + (b.offsetLeft - btns[0].offsetLeft) + 'px)';
+      Object.keys(PRICE).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el || el.disabled) return;
+        var tier = id.replace('btn-', '');
+        el.textContent = billMode === 'year'
+          ? 'Get ' + tier.charAt(0).toUpperCase() + tier.slice(1) + ' · $' + PRICE[id][1] + '/yr'
+          : 'Get ' + tier.charAt(0).toUpperCase() + tier.slice(1) + ' · $' + PRICE[id][0];
+      });
+    }
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        billMode = b.getAttribute('data-bill');
+        btns.forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        document.body.classList.toggle('billed-year', billMode === 'year');
+        place();
+      });
+    });
+    place();
+    window.addEventListener('resize', place);
+  })();
+
   function statusUrl(q) {
     var p = new URLSearchParams();
     if (q && q.ref) p.set('ref', q.ref);
@@ -25,7 +63,7 @@
       var d = await r.json();
       if (d.pro) {
         showProBadge(d.plan);
-        showOk('✓ Pro account active! You have unlimited access. <a href="/">Start chatting →</a>');
+        showOk('✓ Plan active! You have unlimited access. <a href="/">Start chatting →</a>');
         setTimeout(pollStatus, 10000);
       } else {
         setTimeout(function () { pollStatus(q); }, q && q.ref ? 4000 : 3000);
@@ -40,7 +78,7 @@
     });
     var cards = document.querySelectorAll('.card');
     cards.forEach(function (c) { c.style.opacity = '0.5'; });
-    var proCard = document.getElementById((plan || 'pro') + '-card');
+    var proCard = document.getElementById(String(plan || 'pro').replace(/_year$/, '') + '-card');
     if (proCard) {
       proCard.style.opacity = '1';
       var btn = proCard.querySelector('.cta');

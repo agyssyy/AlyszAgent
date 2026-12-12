@@ -289,15 +289,19 @@
 
   /* --- quota ------------------------------------------------------------- */
   const quotaEl = $('stQuota');
-  let lastQuota = null, lastLimit = null, isPro = false;
+  let lastQuota = null, lastLimit = null, isPro = false, planName = '';
   const FREE_SET = new Set(['beam-1.0-contributor', 'minimax-m3.1-flash']);
 
   function paintQuota() {
     if (!quotaEl) return;
-    if (isPro) { quotaEl.innerHTML = '<b>Pro</b> · unlimited'; return; }
+    if (isPro) { quotaEl.innerHTML = '<b>' + planLabel() + '</b> · unlimited'; return; }
     if (lastLimit == null) { quotaEl.textContent = 'AlyszAgent · gateway online'; return; }
     const left = lastQuota == null ? '?' : lastQuota;
     quotaEl.innerHTML = `Free · <b>${left}</b>/${lastLimit} left today · <a href="/payment.html">Upgrade</a>`;
+  }
+  function planLabel() {
+    const n = String(planName || '').replace(/_year$/, '');
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) + (/_year/.test(planName) ? ' · yearly' : '') : 'Pro';
   }
   function readQuotaHeaders(res) {
     const q = res.headers.get('X-Alagent-Quota');
@@ -313,6 +317,7 @@
     .then(s => {
       if (!s) return;
       isPro = !!s.pro;
+      if (s.plan) planName = String(s.plan);
       if (s.limit != null) lastLimit = Number(s.limit);
       if (s.quota != null) lastQuota = Number(s.quota);
       if (!isPro && !FREE_SET.has(state.model)) { state.model = 'beam-1.0-contributor'; syncModelLabel(); }

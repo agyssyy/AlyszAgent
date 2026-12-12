@@ -5,7 +5,7 @@
 // cookie.
 // In manual QR mode ?code=<approval code> redeems an owner-signed code, and
 // ?auto=1 lets the optional IMAP receipt-watcher match the amount on its own.
-const { getQuota, saveQuota, freeQuota, grantedPro, unpack, pack, planFromRef, checkApproveCode } = require('./lib');
+const { getQuota, saveQuota, freeQuota, grantedPro, unpack, pack, planFromRef, planDays, checkApproveCode } = require('./lib');
 const imap = require('./imap');
 
 const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
@@ -13,7 +13,6 @@ const MIDTRANS_BASE = (process.env.MIDTRANS_BASE || 'https://api.midtrans.com').
 
 const TRIPAY_BASE = (process.env.TRIPAY_BASE || 'https://tripay.co.id/api').replace(/\/$/, '');
 const API_KEY = process.env.TRIPAY_API_KEY || '';
-const PRO_DAYS = 30;
 
 async function midtransPaid(orderId) {
   const r = await fetch(MIDTRANS_BASE + '/v2/' + encodeURIComponent(orderId) + '/status', {
@@ -58,7 +57,7 @@ module.exports = async function (req, res) {
     if (plan && inv && inv.ref === ref) {
       let verified = false;
       let grantedPlan = plan;
-      let grantedExp = Date.now() + PRO_DAYS * 86400 * 1000;
+      let grantedExp = Date.now() + planDays(plan) * 86400 * 1000;
       if (MIDTRANS_SERVER_KEY) {
         verified = await midtransPaid(ref).catch(() => false);
       } else if (API_KEY && reference) {
@@ -72,7 +71,7 @@ module.exports = async function (req, res) {
         verified = await imap.checkInbox(ref).catch(() => false);
       }
       if (verified) {
-        pack('alagent_pro', { pro: true, plan: grantedPlan, exp: grantedExp, ref }, res, PRO_DAYS + 2);
+        pack('alagent_pro', { pro: true, plan: grantedPlan, exp: grantedExp, ref }, res, planDays(grantedPlan) + 2);
         granted = true;
       }
     }

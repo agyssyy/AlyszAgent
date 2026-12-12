@@ -18,7 +18,7 @@
 //   IDR_PER_USD          - optional IDR conversion, default 16500
 
 const crypto = require('crypto');
-const { pack, getQuota, planAmount } = require('./lib');
+const { pack, getQuota, planAmount, planDays } = require('./lib');
 
 const GOPAY_QRIS = process.env.GOPAY_QRIS || ''; // raw QRIS payload string
 const GOPAY_NAME = process.env.GOPAY_NAME || 'AlyszAgent';
@@ -34,10 +34,13 @@ const PRIVATE_KEY = process.env.TRIPAY_PRIVATE_KEY || '';
 const CHANNEL = process.env.TRIPAY_METHOD || 'QRIS';
 
 const PLANS = {
-  pro: { label: 'AlyszAgent Pro', amountUsd: 3.5, seats: 1 },
-  max: { label: 'AlyszAgent Max', amountUsd: 6.0, seats: 4 }
+  starter: { label: 'AlyszAgent Starter', amountUsd: 1.5 },
+  pro: { label: 'AlyszAgent Pro', amountUsd: 3.5 },
+  max: { label: 'AlyszAgent Max', amountUsd: 6.0 },
+  ultra: { label: 'AlyszAgent Ultra', amountUsd: 12.0 },
+  pro_year: { label: 'AlyszAgent Pro (1 year)', amountUsd: 35.0 },
+  max_year: { label: 'AlyszAgent Max (1 year)', amountUsd: 60.0 }
 };
-const PRO_DAYS = 30;
 
 function siteOrigin(req) {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
@@ -77,7 +80,7 @@ async function handler(req, res) {
     // The buyer scans the owner's QRIS, then an approval code (signed by the
     // owner) unlocks Pro on the status page.
     invoice = {
-      mode: 'manual', ref, plan, amount,
+      mode: 'manual', ref, plan, amount, days: planDays(plan),
       qris: GOPAY_QRIS || null,
       payee: GOPAY_NAME,
       number: GOPAY_NUMBER,
@@ -119,7 +122,7 @@ async function handler(req, res) {
       return;
     }
     invoice = {
-      mode: 'midtrans', ref, plan, amount,
+      mode: 'midtrans', ref, plan, amount, days: planDays(plan),
       token: data.token,
       checkout_url: data.redirect_url || null,
       payment_name: 'Midtrans Snap',
@@ -159,7 +162,7 @@ async function handler(req, res) {
     }
     const d = data.data || {};
     invoice = {
-      mode: 'tripay', ref, plan, amount,
+      mode: 'tripay', ref, plan, amount, days: planDays(plan),
       reference: d.reference || null,
       checkout_url: d.checkout_url || null,
       qr_url: d.qr_url || null,

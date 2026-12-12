@@ -37,7 +37,18 @@
   .kicker{display:block;font:500 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:18px;text-align:center}
   h1{font:600 clamp(32px,4.4vw,48px)/1.06 var(--display);letter-spacing:-.045em;color:var(--ink);text-align:center}
   .sub{max-width:540px;margin:18px auto 48px;text-align:center;font-size:15.5px;line-height:1.7;color:var(--text-dim)}
-  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px;align-items:stretch}
+  .plans{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:8px;align-items:stretch}
+  .plans .card{grid-column:span 2}
+  .plans .card.wide{grid-column:span 3}
+  .bill{display:flex;justify-content:center;margin:0 0 34px}
+  .bill-switch{display:inline-flex;position:relative;padding:4px;border:1px solid var(--line-strong);border-radius:999px;background:var(--paper)}
+  .bill-ind{position:absolute;top:4px;left:4px;height:calc(100% - 8px);border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(16,5,77,.10),0 0 0 1px rgba(16,5,77,.05);transition:transform .3s var(--ease,cubic-bezier(.22,.7,.24,1)),width .3s var(--ease,cubic-bezier(.22,.7,.24,1));pointer-events:none}
+  .bill-btn{position:relative;z-index:1;border:0;background:transparent;border-radius:999px;padding:8px 20px;font:500 13px var(--sans);color:var(--muted);cursor:pointer}
+  .bill-btn.is-on{color:var(--ink);font-weight:600}
+  .bill-btn .save{font:600 9.5px var(--mono);letter-spacing:.06em;color:var(--green);margin-left:6px}
+  .year-only{display:none}
+  .billed-year .year-only{display:block}
+  .billed-year .month-only{display:none}
   .card{position:relative;display:flex;flex-direction:column;padding:30px 26px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:0 1px 2px rgba(16,5,77,.05);transition:border-color .25s,box-shadow .25s,transform .25s}
   .card:hover{transform:translateY(-2px);border-color:var(--line-strong);box-shadow:var(--shadow-sm)}
   .card.popular{border-color:var(--ink);box-shadow:0 2px 6px rgba(16,5,77,.05),0 20px 48px rgba(16,5,77,.10)}
@@ -72,7 +83,7 @@
 .ok .step.done{color:var(--ink)}
 .ok .step.done .dot{background:var(--ink);color:#fff}
   footer{max-width:1120px;margin:0 auto;padding:30px 28px;width:100%;font:11.5px var(--mono);letter-spacing:.02em;color:var(--muted);display:flex;justify-content:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line)}
-  @media (max-width:900px){.plans{grid-template-columns:1fr;gap:20px}.card.popular{order:-1}}
+  @media (max-width:900px){.plans{grid-template-columns:1fr;gap:20px}.plans .card,.plans .card.wide{grid-column:auto}.card.popular{order:-1}}
   @media (max-width:480px){header{padding:18px 20px}.main{padding:28px 20px 56px}h1{font-size:30px}.card{padding:26px 20px}.badge{left:20px}}
 </style>
 </head>
@@ -90,7 +101,15 @@
 <div class="main">
   <span class="kicker">AlyszAgent Gateway</span>
   <h1>Choose your access plan</h1>
-  <p class="sub">Try it free first, upgrade when you like it. Pay once, unlock every AI model without limits.</p>
+  <p class="sub">Try it free first, upgrade when you like it. Every paid plan unlocks all AI models without request limits.</p>
+
+  <div class="bill">
+    <div class="bill-switch" id="billSwitch">
+      <span class="bill-ind" aria-hidden="true"></span>
+      <button class="bill-btn is-on" type="button" data-bill="month">Monthly</button>
+      <button class="bill-btn" type="button" data-bill="year">Yearly <span class="save">save 2 months</span></button>
+    </div>
+  </div>
 
   <div class="plans">
     <div class="card" id="free-card">
@@ -106,24 +125,39 @@
       <button class="cta cta-ghost" onclick="location.href='/'; return false;">Continue free</button>
     </div>
 
+    <div class="card" id="starter-card">
+      <h2>Starter</h2>
+      <div class="type">Light, every day</div>
+      <div class="price"><span class="sym">$</span>1.5 <span class="period">/ month</span></div>
+      <ul class="features">
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Unlimited</b> requests</li>
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>All AI models</b></li>
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Standard queue</li>
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Pay via QRIS</li>
+      </ul>
+      <button class="cta cta-primary" id="btn-starter" onclick="checkout('starter')">Get Starter · $1.5</button>
+    </div>
+
     <div class="card popular" id="pro-card">
       <div class="badge">Popular</div>
       <h2>Pro</h2>
       <div class="type">For everyday use</div>
-      <div class="price"><span class="sym">$</span>3.5 <span class="period">/ month</span></div>
+      <div class="price month-only"><span class="sym">$</span>3.5 <span class="period">/ month</span></div>
+      <div class="price year-only"><span class="sym">$</span>35 <span class="period">/ year</span></div>
       <ul class="features">
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Unlimited</b> requests</li>
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>All AI models</b></li>
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Server priority</li>
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Pay via QRIS</li>
       </ul>
-      <button class="cta cta-primary" id="btn-pro" onclick="checkout('pro')">Get Pro · $3.5</button>
+      <button class="cta cta-primary" id="btn-pro" onclick="checkout(planFor('pro'))">Get Pro · $3.5</button>
     </div>
 
-    <div class="card" id="max-card">
+    <div class="card wide" id="max-card">
       <h2>Max</h2>
       <div class="type">For teams / sharing</div>
-      <div class="price"><span class="sym">$</span>6 <span class="period">/ month</span></div>
+      <div class="price month-only"><span class="sym">$</span>6 <span class="period">/ month</span></div>
+      <div class="price year-only"><span class="sym">$</span>60 <span class="period">/ year</span></div>
       <ul class="features">
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Unlimited</b> requests</li>
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>All AI models</b></li>
@@ -131,7 +165,22 @@
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Server priority</li>
         <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Pay via QRIS</li>
       </ul>
-      <button class="cta cta-primary" id="btn-max" onclick="checkout('max')">Get Max · $6</button>
+      <button class="cta cta-primary" id="btn-max" onclick="checkout(planFor('max'))">Get Max · $6</button>
+    </div>
+
+    <div class="card wide" id="ultra-card">
+      <div class="badge">Best value</div>
+      <h2>Ultra</h2>
+      <div class="type">For heavy builders</div>
+      <div class="price"><span class="sym">$</span>12 <span class="period">/ month</span></div>
+      <ul class="features">
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Unlimited</b> requests</li>
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>All AI models</b> + early access</li>
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Top</b> of the queue</li>
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Share with up to <b>8 accounts</b></li>
+        <li><span class="check"><svg viewBox="0 0 10 10" fill="#1F8A5B"><path d="M1 5.5 4 8 9 2" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Priority support</li>
+      </ul>
+      <button class="cta cta-primary" id="btn-ultra" onclick="checkout('ultra')">Get Ultra · $12</button>
     </div>
   </div>
 
@@ -141,7 +190,7 @@
   </div>
 </div>
 
-<footer>Paid via GoPay · AlyszAgent Gateway · active 30 days from payment</footer>
+<footer>Paid via GoPay · AlyszAgent Gateway · monthly runs 30 days · yearly runs 365</footer>
 
 <script src="js/qrcode.js"></script>
 <script src="js/payment.js"></script>
