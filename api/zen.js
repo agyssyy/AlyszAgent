@@ -73,7 +73,7 @@ function shapeBody(raw) {
       j.messages.unshift({ role: 'system', content: IDENTITY });
     }
   }
-  if (!Number.isFinite(j.max_tokens) || j.max_tokens > 3000) j.max_tokens = 3000;
+  if (!Number.isFinite(j.max_tokens) || j.max_tokens > 8000) j.max_tokens = 8000;
   if (j.temperature == null) j.temperature = 0.7;
   if (j.top_p == null) j.top_p = 0.95;
   if (j.frequency_penalty == null) j.frequency_penalty = 0.3;
