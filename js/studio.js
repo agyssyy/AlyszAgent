@@ -41,6 +41,13 @@
   const labelOf = m => MODEL_LABELS[m] || String(m || '').replace(/(^|-)[a-z]/g, c => ' ' + c.replace('-', '').toUpperCase()).trim();
   const ZEN_FALLBACK = 'deepseek-v4.1-flash-1017';
   let ZEN_MODELS = AL_EMBEDDED.slice();
+  // Code mode is a focused builder: exactly these two models, in this order.
+  const CODE_MODELS = ['ergo-1.0', 'beam-1.0-contributor'];
+  const modelsForMode = () => {
+    if (mode !== 'code') return ZEN_MODELS;
+    const list = CODE_MODELS.filter(m => ZEN_MODELS.includes(m));
+    return list.length ? list : CODE_MODELS.slice();
+  };
   const state = { model: ZEN_FALLBACK };
   try {
     const saved = JSON.parse(sessionStorage.getItem('alysz:model') || 'null');
@@ -93,12 +100,26 @@
     'Use real, runnable code with no placeholders, no ellipses, and no prose between or after the blocks.',
     'Split a project into the files it needs instead of cramming everything into one file, unless the user asks for a single file.',
     'You handle 60+ languages and stacks - html, css, scss, js, ts, jsx, tsx, vue, svelte, astro, python, ruby, php, java, kotlin, swift, go, rust, c, c++, c#, f#, r, julia, lua, perl, shell, powershell, sql, graphql, prisma, dockerfile, make, terraform, dart, scala, clojure, elixir, erlang, haskell, elm, nim, zig, solidity, wasm, latex and more - so match the language the task actually needs.',
+    'Every build is a fresh commission: invent a new brand name, tagline, copy and visual identity for it. Never reuse a name, palette, or section order from an earlier answer, even when the request sounds familiar.',
+    'Vary the design itself: pick a layout that fits this brief (editorial, brutalist, minimal, playful, luxury...) rather than the same hero-cards-footer skeleton every time.',
+    'Vary the imagery: do not paste the same stock photo links over and over. Prefer art generated in the file itself - CSS gradients, inline SVG illustrations, geometric shapes, type-driven composition - and if you use photos, use a different source and a unique query/seed per build.',
     'If the user only asks a question, answer normally without files.'
   ].join(' ');
+  // Random creative seed per request: same prompt twice should not give the same site.
+  const SEED = {
+    mood: ['quiet luxury', 'editorial', 'brutalist', 'playful', 'organic', 'retro-futuristic', 'technical', 'warm minimal', 'bold maximal'],
+    palette: ['warm sand + ink', 'deep forest + cream', 'electric cobalt + off-white', 'terracotta + charcoal', 'sage + chalk', 'burgundy + butter', 'monochrome + one hot accent', 'midnight + mint', 'clay + sky'],
+    layout: ['asymmetric editorial grid', 'full-bleed type hero', 'split-screen', 'stacked cards with big numbers', 'sidebar nav + dense content', 'oversized serif headline', 'bento grid', 'horizontal scroll sections'],
+    image: ['inline SVG product illustration', 'CSS gradient art', 'geometric shapes', 'type-only with texture', 'duotone photo treatment', 'hand-drawn SVG doodles']
+  };
+  const pickOne = a => a[Math.floor(Math.random() * a.length)];
+  function codeSeed() {
+    return `This build's direction (follow it, do not mention it): mood ${pickOne(SEED.mood)}; palette ${pickOne(SEED.palette)}; layout ${pickOne(SEED.layout)}; imagery ${pickOne(SEED.image)}.`;
+  }
 
   function prepareZen(messages) {
     const recent = messages.slice(-16);
-    const full = [{ role: 'system', content: mode === 'code' ? SYSTEM + ' ' + CODE_HINT : SYSTEM }];
+    const full = [{ role: 'system', content: mode === 'code' ? SYSTEM + ' ' + CODE_HINT + ' ' + codeSeed() : SYSTEM }];
     full.push(...recent);
     return {
       url: PROVIDER.baseUrl + '/zen/v1/chat/completions',
@@ -1143,7 +1164,7 @@
       return `<button type="button" role="option" aria-selected="${active}" data-m="${model}" class="${active ? 'on' : ''}${locked ? ' locked' : ''}">
         <span>${esc(labelOf(model))}${locked ? ' 🔒' : ''}</span><span class="tag">${tag}</span></button>`;
     };
-    picker.innerHTML = `<p class="grp">AlyszAgent <span class="ok">gateway</span></p>${ZEN_MODELS.map(m =>
+    picker.innerHTML = `<p class="grp">AlyszAgent <span class="ok">gateway</span></p>${modelsForMode().map(m =>
       row(m, FREE_SET.has(m) ? 'free' : 'pro', !isPro && !FREE_SET.has(m))).join('')}
       `;
   }
@@ -1153,7 +1174,7 @@
     renderPicker();
   }
   function pick(model) {
-    state.model = model || ZEN_MODELS[0] || ZEN_FALLBACK;
+    state.model = model || modelsForMode()[0] || ZEN_FALLBACK;
     try { sessionStorage.setItem('alysz:model', JSON.stringify(state)); } catch (e) {}
     syncModelLabel();
     closePicker();
@@ -1267,7 +1288,10 @@
     const eye = document.querySelector('.st-eyebrow'), head = document.querySelector('.st-h2');
     if (eye) eye.textContent = isCode ? 'Workspace' : 'Chat';
     if (head) head.textContent = isCode ? 'Build and preview.' : 'Ask, build, ship.';
-    if (isCode) { wsRefresh(); wsView(cwView); if (animate === true) playBuild(); }
+    if (isCode) {
+      if (!CODE_MODELS.includes(state.model)) { state.model = CODE_MODELS[0]; try { sessionStorage.setItem('alysz:model', JSON.stringify(state)); } catch (e) {} syncModelLabel(); }
+      wsRefresh(); wsView(cwView); if (animate === true) playBuild();
+    }
   };
   barBtns.forEach(b => b.addEventListener('click', () => {
     if (b.dataset.mode === 'code' && mode !== 'code') cwView = 'code';
