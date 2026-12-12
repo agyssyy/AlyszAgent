@@ -1085,6 +1085,8 @@
   const barInd = bar.querySelector('.st-bar-ind');
   const barBtns = [...bar.querySelectorAll('.st-bar-btn')];
   const sway = (animate) => {
+    const narrow = matchMedia('(max-width:700px)').matches;
+    barBtns.forEach(x => { x.textContent = x.dataset.mode === 'code' ? (narrow ? 'Preview' : 'Code') : 'Chat'; });
     const b = barBtns.find(x => x.dataset.mode === mode) || barBtns[0];
     barBtns.forEach(x => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-selected', String(x === b)); });
     barInd.style.width = b.offsetWidth + 'px';
@@ -1104,6 +1106,8 @@
   };
   barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(true); }));
   sway();
+  let swayT = 0;
+  addEventListener('resize', () => { clearTimeout(swayT); swayT = setTimeout(() => sway(false), 120); });
   addEventListener('resize', sway);
 
   const root = $('studio');
