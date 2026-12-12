@@ -1,46 +1,52 @@
 # AGENTS.md - AlyszAgent identity & display names
 
 Rules for anything that renders a model name in the AlyszAgent UI
-(`index.html`, `js/studio.js`, `js/hero.js`, `payment.html`, docs).
+(`index.html`, `js/studio.js`, `payment.html`, server copy).
 
 ## Identity
 
 - The product is **AlyszAgent**, running on the **Alagent Gateway**.
-- The UI never shows a raw model slug (`deepseek-v4.1-flash-1017`,
-  `gpt-6-luna`, `ergo-1.0`, ...). Only display names from `MODEL_LABELS`.
-- The API request still sends the real id in `payload.model`; labels are
-  display-only and must never change routing.
-- `api/zen.js` keeps the real ids for plan gating (`FREE_MODELS`,
-  `HIDDEN_MODELS`). That is server-side and never user-visible.
+- The UI shows only the public display name from `MODEL_LABELS`.
+- The API keeps sending the real `id` in `payload.model`; names are
+  display-only and never change routing.
+- `api/zen.js` keeps the real ids for plan gating (`FREE_MODELS`). That is
+  server-side and never user-visible.
 
 ## Display names (`MODEL_LABELS` in `js/studio.js`)
 
-| id | display |
+| id | id shown in UI |
 | --- | --- |
-| beam-1.0-contributor | Beam 1.0 |
-| deepseek-v4.1-flash | Alysz Flash |
-| deepseek-v4.1-flash-1017 | Alysz Flash Pro |
+| beam-1.0-contributor | Claude Sonnet 4.5 |
+| deepseek-v4.1-flash | GPT-5 |
+| deepseek-v4.1-flash-1017 | GPT 5.6 |
 | ergo-1.0 | Fable 5.2 |
-| gemini-3.8-flash | Gemini 3.8 Flash |
-| gpt-6-luna | GPT-6 Luna |
-| Mercury-3 | Mercury 3 |
-| minimax-m3.1-flash | MiniMax 3.1 Flash |
-| nemotron-3.5-super-vl | Nemotron 3.5 Super VL |
-| subq-savant-1.4 | SubQ Savant 1.4 |
+| exaone-v2.5 | Gemini 2.5 Flash |
+| gemini-3.8-flash | Claude Opus 5 |
+| gpt-6-luna | GPT-5.5 Luna |
+| Mercury-3 | Claude Haiku 5.5 |
+| minimax-m3.1-flash | Gemini 3 Pro |
+| muse-ember-1.1 | Gemini 3.8 Flash |
+| nemotron-3.5-super-vl | Claude Opus 4.5 |
+| sensenova-6.8-flash | DeepSeek V4.1 Flash |
+| solar-mini-4.5 | GPT-5.4 |
+| subq-savant-1.4 | Claude Sonnet 5.5 |
 
-Unknown ids fall back to a prettified label (`wibble-2.0-beta` -> `Wibble-2.0 Beta`),
-never the raw slug.
+Unknown ids fall back to a prettified label (never the raw slug).
 
 ## Where names appear
 
-- Chat meta line under each bot bubble: `labelOf(state.model) + ' · AlyszAgent'`.
-- Model picker rows and the button label: `labelOf(...)`.
-- Initial markup in `index.html` (`#stModelName`): a display name, not a slug.
-- Error cards should point to display names ("Beam 1.0", "MiniMax 3.1 Flash").
+- Chat meta line: `labelOf(state.model) + ' · AlyszAgent'`.
+- Model picker rows and button label.
+- Initial markup in `index.html` (`#stModelName`).
+- `payment.html` free-tier line and `api/zen.js` free/Pro messages
+  ("Claude Sonnet 4.5" or "Gemini 3 Pro").
 
 ## Adding a model
 
 1. Add the id to `AL_EMBEDDED` in `js/studio.js`.
-2. Add a display name to `MODEL_LABELS` (the same commit).
-3. If it is free-tier, add the id to `FREE_MODELS` in `api/zen.js`.
+2. Add a display name to `MODEL_LABELS` (same commit).
+3. If free-tier, add the id to `FREE_MODELS` in `api/zen.js`.
 4. Update the table above.
+
+Note that display names are cosmetic labels chosen by the owner; the
+underlying ids are what `FREE_MODELS` / `HIDDEN_MODELS` operate on.

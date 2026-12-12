@@ -30,13 +30,8 @@ const FREE_MODELS = new Set([
   'minimax-m3.1-flash',
 ]);
 
-// Models hidden from the public list and refused on chat (retired lineup).
-const HIDDEN_MODELS = new Set([
-  'exaone-v2.5',
-  'sensenova-6.8-flash',
-  'muse-ember-1.1',
-  'solar-mini-4.5',
-]);
+// Allowed in public list; display names live in js/studio.js only.
+const HIDDEN_MODELS = new Set([]);
 
 // Free users pay one request per chat call; Pro users are unlimited.
 function consumeQuota(req, res) {
@@ -121,7 +116,7 @@ async function handler(req, res) {
         res.setHeader('Content-Type', 'application/json');
         res.status(403).send(JSON.stringify({
           type: 'model_locked',
-          message: 'This model is Pro-only. On the free tier pick Beam 1.0 or MiniMax 3.1 Flash, or upgrade to Pro.',
+          message: 'This model is Pro-only. On the free tier pick Claude Sonnet 4.5 or Gemini 3 Pro, or upgrade to Pro.',
           model: asked,
           free_models: Array.from(FREE_MODELS)
         }));

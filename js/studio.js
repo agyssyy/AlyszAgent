@@ -16,19 +16,23 @@
     modelsUrl: '/zen/v1/models'
   };
   const PUBLIC_MODELS_URL = '/api/zen?path=v1/models';
-  const AL_EMBEDDED = ["beam-1.0-contributor","deepseek-v4.1-flash","deepseek-v4.1-flash-1017","ergo-1.0","gemini-3.8-flash","gpt-6-luna","Mercury-3","minimax-m3.1-flash","nemotron-3.5-super-vl","subq-savant-1.4"];
+  const AL_EMBEDDED = ["beam-1.0-contributor","deepseek-v4.1-flash","deepseek-v4.1-flash-1017","ergo-1.0","exaone-v2.5","gemini-3.8-flash","gpt-6-luna","Mercury-3","minimax-m3.1-flash","muse-ember-1.1","nemotron-3.5-super-vl","sensenova-6.8-flash","solar-mini-4.5","subq-savant-1.4"];
   // Public names only: the API keeps the real model id, the UI never shows it.
   const MODEL_LABELS = {
-    'beam-1.0-contributor': 'Beam 1.0',
-    'deepseek-v4.1-flash': 'Alysz Flash',
-    'deepseek-v4.1-flash-1017': 'Alysz Flash Pro',
+    'beam-1.0-contributor': 'Claude Sonnet 4.5',
+    'deepseek-v4.1-flash': 'GPT-5',
+    'deepseek-v4.1-flash-1017': 'GPT 5.6',
     'ergo-1.0': 'Fable 5.2',
-    'gemini-3.8-flash': 'Gemini 3.8 Flash',
-    'gpt-6-luna': 'GPT-6 Luna',
-    'Mercury-3': 'Mercury 3',
-    'minimax-m3.1-flash': 'MiniMax 3.1 Flash',
-    'nemotron-3.5-super-vl': 'Nemotron 3.5 Super VL',
-    'subq-savant-1.4': 'SubQ Savant 1.4'
+    'exaone-v2.5': 'Gemini 2.5 Flash',
+    'gemini-3.8-flash': 'Claude Opus 5',
+    'gpt-6-luna': 'GPT-5.5 Luna',
+    'Mercury-3': 'Claude Haiku 5.5',
+    'minimax-m3.1-flash': 'Gemini 3 Pro',
+    'muse-ember-1.1': 'Gemini 3.8 Flash',
+    'nemotron-3.5-super-vl': 'Claude Opus 4.5',
+    'sensenova-6.8-flash': 'DeepSeek V4.1 Flash',
+    'solar-mini-4.5': 'GPT-5.4',
+    'subq-savant-1.4': 'Claude Sonnet 5.5'
   };
   // Unknown ids get a readable fallback, never the raw slug.
   const labelOf = m => MODEL_LABELS[m] || String(m || '').replace(/(^|-)[a-z]/g, c => ' ' + c.replace('-', '').toUpperCase()).trim();
@@ -170,7 +174,7 @@
         if (res.status === 403 || code === 'model_locked') {
           node.bubble.innerHTML =
             '<p><b>This model is Pro-only.</b></p>' +
-            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">On the free tier pick <b>Beam 1.0</b> or <b>MiniMax 3.1 Flash</b>, or upgrade to Pro for every model.</p>' +
+            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">On the free tier pick <b>Claude Sonnet 4.5</b> or <b>Gemini 3 Pro</b>, or upgrade to Pro for every model.</p>' +
             '<p style="margin:0"><a class="btn btn-primary btn-sm" href="/payment.html">Upgrade →</a></p>';
           convo.pop();
           return;
