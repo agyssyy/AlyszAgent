@@ -834,13 +834,25 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
 /* scattered-dot star, a background layer behind the hero text */
 .hero{overflow:clip}
 .hero > *:not(.hero-spark){position:relative;z-index:1}
-.hero-spark{position:absolute;z-index:0;top:64px;right:1%;width:min(38vw,430px);aspect-ratio:1;pointer-events:none;opacity:.32}
+.hero-spark{position:absolute;z-index:0;top:58px;right:-8%;width:min(38vw,430px);aspect-ratio:1;pointer-events:none}
 .hero-spark .spark{display:block;width:100%;height:100%}
 .spark svg{display:block;width:100%;height:100%;overflow:visible}
-.spark circle{fill:#10054D;animation:sparkTwinkle 3s ease-in-out infinite}
-@media (max-width:760px){
-  .hero-spark{top:40px;right:-64px;width:280px;opacity:.22}
+.spark circle{fill:#10054D;animation:sparkTwinkle 2.9s ease-in-out infinite}
+.spark circle.t0{animation-delay:-.1s;animation-duration:2.7s}
+.spark circle.t1{animation-delay:-.45s;animation-duration:3.0s}
+.spark circle.t2{animation-delay:-.8s;animation-duration:2.6s}
+.spark circle.t3{animation-delay:-1.15s;animation-duration:3.2s}
+.spark circle.t4{animation-delay:-1.5s;animation-duration:2.8s}
+.spark circle.t5{animation-delay:-1.85s;animation-duration:3.1s}
+.spark circle.t6{animation-delay:-2.2s;animation-duration:2.9s}
+.spark circle.t7{animation-delay:-2.55s;animation-duration:3.3s}
+@keyframes sparkTwinkle{
+  0%,100%{fill:#10054D}
+  46%{fill:#FFFFFF}
+  62%{fill:#10054D}
 }
+@media (max-width:1180px){.hero-spark{right:-10%;width:min(44vw,400px)}}
+@media (max-width:760px){.hero-spark{top:-24px;right:-72px;width:264px}}
 @keyframes sparkTwinkle{
   0%,100%{fill:#10054D;opacity:1}
   38%{fill:#FFFFFF;opacity:.45}

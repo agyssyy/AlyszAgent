@@ -339,11 +339,11 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
   history.replaceState({}, '', location.pathname + location.hash);
 }
 
-/* a scattered-dot star next to the headline, twinkling ink to white */
+/* a dense field of small dots that forms a star behind the hero */
 (function star() {
   const host = document.getElementById('heroSpark');
   if (!host) return;
-  const cx = 60, cy = 60, R = 54, r = 10.4;
+  const cx = 60, cy = 60, R = 54, r = 10.4, step = 1.35;
   const pts = [];
   for (let i = 0; i < 8; i++) {
     const a = -Math.PI / 2 + i * Math.PI / 4;
@@ -360,16 +360,15 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
   };
   let seed = 20261212;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  let dots = '', n = 0, guard = 0;
-  while (n < 120 && guard++ < 14000) {
-    const x = cx + (rnd() * 2 - 1) * R, y = cy + (rnd() * 2 - 1) * R;
-    if (!inside(x, y)) continue;
-    const rad = (0.55 + rnd() * 1.1).toFixed(2);
-    const delay = (rnd() * 3.2).toFixed(2);
-    const dur = (2.1 + rnd() * 1.6).toFixed(2);
-    dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rad +
-      '" style="animation-delay:' + delay + 's;animation-duration:' + dur + 's"/>';
-    n++;
+  let dots = '', i = 0;
+  for (let gy = cy - R; gy <= cy + R; gy += step) {
+    for (let gx = cx - R; gx <= cx + R; gx += step) {
+      const x = gx + (rnd() - 0.5) * step * 0.82;
+      const y = gy + (rnd() - 0.5) * step * 0.82;
+      if (!inside(x, y)) continue;
+      const rad = (0.3 + rnd() * 0.26).toFixed(2);
+      dots += '<circle class="t' + (i++ % 8) + '" cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + rad + '"/>';
+    }
   }
   host.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true">' + dots + '</svg>';
 })();
