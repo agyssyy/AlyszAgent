@@ -215,6 +215,31 @@
           </div>
         </div>
         <div class="st-msgs" id="stMsgs" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <div class="st-ws" id="stWs" hidden>
+          <aside class="cw-side">
+            <div class="cw-side-h"><span>Files</span><button type="button" class="cw-mini" id="cwNew" title="New file">+</button></div>
+            <div class="cw-tree" id="cwTree"></div>
+            <div class="cw-side-h cw-side-h2"><span>Library</span><button type="button" class="cw-mini" id="cwLibClear" hidden>Clear</button></div>
+            <div class="cw-lib" id="cwLib"></div>
+          </aside>
+          <section class="cw-main">
+            <div class="cw-top">
+              <div class="cw-tabs" id="cwTabs"></div>
+              <span class="cw-st" id="cwStatus" hidden><i class="st-spin" aria-hidden="true"></i><span id="cwStatusT">Thinking…</span></span>
+            </div>
+            <div class="cw-note" id="cwNote" hidden></div>
+            <textarea class="cw-edit" id="cwEdit" spellcheck="false" wrap="off" aria-label="File content" placeholder="Ask in the composer for a page, a script or a whole project. Every file lands here, ready to edit and download."></textarea>
+            <div class="cw-foot">
+              <span class="cw-path" id="cwPath">No file open</span>
+              <span class="cw-actions">
+                <button type="button" id="cwCopy">Copy</button>
+                <button type="button" id="cwSave">Save</button>
+                <button type="button" id="cwLibAdd">Save to library</button>
+                <button type="button" id="cwZip" class="cw-primary">Download .zip</button>
+              </span>
+            </div>
+          </section>
+        </div>
         <div class="st-bar" id="stBar" role="tablist" aria-label="Mode">
           <span class="st-bar-ind" aria-hidden="true"></span>
           <button class="st-bar-btn is-on" type="button" role="tab" data-mode="chat" aria-selected="true">Chat</button>

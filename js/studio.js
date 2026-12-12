@@ -86,7 +86,8 @@
     "Start with Plan:, then 3 to 6 numbered lines, each under 12 words.",
     'Then one fenced block per file: the first line inside the block must be a comment with the path, // file: path (use # for Python and shell, -- for SQL), followed by the complete file content.',
     'Use real, runnable code with no placeholders, no ellipses, and no prose between or after the blocks.',
-    'Split a project into the files it needs (html, css, js) instead of cramming everything into one file, unless the user asks for a single file.',
+    'Split a project into the files it needs instead of cramming everything into one file, unless the user asks for a single file.',
+    'You handle 60+ languages and stacks - html, css, scss, js, ts, jsx, tsx, vue, svelte, astro, python, ruby, php, java, kotlin, swift, go, rust, c, c++, c#, f#, r, julia, lua, perl, shell, powershell, sql, graphql, prisma, dockerfile, make, terraform, dart, scala, clojure, elixir, erlang, haskell, elm, nim, zig, solidity, wasm, latex and more - so match the language the task actually needs.',
     'If the user only asks a question, answer normally without files.'
   ].join(' ');
 
@@ -142,6 +143,109 @@
     return out;
   }
 
+
+  /* --- languages & file naming ------------------------------------------- */
+  const LANG_EXT = {
+    html: 'html', htm: 'html', css: 'css', scss: 'scss', sass: 'sass', less: 'less',
+    js: 'js', javascript: 'js', mjs: 'js', cjs: 'js', node: 'js', jsx: 'jsx',
+    ts: 'ts', typescript: 'ts', tsx: 'tsx', vue: 'vue', svelte: 'svelte', astro: 'astro',
+    json: 'json', jsonc: 'json', json5: 'json', yaml: 'yml', yml: 'yml', toml: 'toml',
+    ini: 'ini', conf: 'conf', env: 'env', dotenv: 'env', md: 'md', markdown: 'md', mdx: 'mdx',
+    py: 'py', python: 'py', rb: 'rb', ruby: 'rb', php: 'php', java: 'java', kt: 'kt',
+    kotlin: 'kt', kts: 'kts', swift: 'swift', go: 'go', golang: 'go', rs: 'rs', rust: 'rs',
+    c: 'c', h: 'h', cpp: 'cpp', 'c++': 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'hpp',
+    cs: 'cs', csharp: 'cs', 'c#': 'cs', fs: 'fs', fsharp: 'fs', vb: 'vb', r: 'r',
+    jl: 'jl', julia: 'jl', lua: 'lua', pl: 'pl', perl: 'pl', sh: 'sh', bash: 'sh',
+    shell: 'sh', zsh: 'sh', fish: 'sh', ps1: 'ps1', powershell: 'ps1', bat: 'bat', cmd: 'bat',
+    sql: 'sql', graphql: 'graphql', gql: 'graphql', prisma: 'prisma', proto: 'proto',
+    protobuf: 'proto', dockerfile: 'dockerfile', docker: 'dockerfile', makefile: 'makefile',
+    make: 'makefile', nginx: 'conf', tf: 'tf', terraform: 'tf', hcl: 'hcl', dart: 'dart',
+    scala: 'scala', clj: 'clj', clojure: 'clj', ex: 'ex', elixir: 'ex', exs: 'exs',
+    erl: 'erl', erlang: 'erl', hs: 'hs', haskell: 'hs', elm: 'elm', nim: 'nim', zig: 'zig',
+    v: 'v', asm: 'asm', s: 's', sol: 'sol', solidity: 'sol', cairo: 'cairo', move: 'move',
+    wat: 'wat', wasm: 'wat', tex: 'tex', latex: 'tex', rmd: 'rmd', xml: 'xml', svg: 'svg',
+    csv: 'csv', diff: 'diff', patch: 'patch', cmake: 'cmake', gradle: 'gradle',
+    groovy: 'groovy', awk: 'awk', vim: 'vim', bicep: 'bicep', rego: 'rego', cue: 'cue',
+    gd: 'gd', gdscript: 'gd', glsl: 'glsl', hlsl: 'hlsl', wgsl: 'wgsl', sv: 'sv', vhd: 'vhd',
+    cobol: 'cob', f90: 'f90', fortran: 'f90', pas: 'pas', pascal: 'pas', ada: 'adb',
+    pro: 'pro', d: 'd', cr: 'cr', crystal: 'cr', haxe: 'haxe', ocaml: 'ml', ml: 'ml',
+    purs: 'purs', reason: 're', re: 're', res: 'res', rez: 'res', applescript: 'applescript',
+    abap: 'abap', apex: 'cls', sol2: 'sol', sas: 'sas', stata: 'do', nix: 'nix', dhall: 'dhall',
+    tcl: 'tcl', raku: 'raku', vbs: 'vbs', wren: 'wren', janet: 'janet', odin: 'odin',
+    jai: 'jai', gleam: 'gleam', roc: 'roc', k: 'k', q: 'q', apl: 'apl', bqn: 'bqn'
+  };
+  const BASE_NAME = {
+    html: 'index', css: 'style', scss: 'style', sass: 'style', less: 'style', js: 'main',
+    jsx: 'App', ts: 'main', tsx: 'App', vue: 'App', svelte: 'App', astro: 'index',
+    json: 'data', yml: 'config', toml: 'config', ini: 'config', conf: 'config', env: '.env',
+    md: 'README', mdx: 'README', py: 'main', rb: 'main', php: 'index', java: 'Main',
+    kt: 'Main', kts: 'build', swift: 'main', go: 'main', rs: 'main', c: 'main', h: 'main',
+    cpp: 'main', hpp: 'main', cs: 'Program', fs: 'Program', vb: 'Program', r: 'main',
+    jl: 'main', lua: 'main', pl: 'main', sh: 'run', ps1: 'run', bat: 'run', sql: 'schema',
+    graphql: 'schema', prisma: 'schema', proto: 'schema', tf: 'main', hcl: 'main',
+    dart: 'main', scala: 'Main', clj: 'main', ex: 'main', exs: 'main', erl: 'main',
+    hs: 'Main', elm: 'Main', nim: 'main', zig: 'main', v: 'main', asm: 'main', s: 'main',
+    sol: 'Contract', cairo: 'main', move: 'main', tex: 'main', svg: 'icon', xml: 'data',
+    csv: 'data', diff: 'change', patch: 'change', cmake: 'CMakeLists.txt',
+    gradle: 'build.gradle', gd: 'main', vod: 'main', glsl: 'shader', hlsl: 'shader',
+    wgsl: 'shader', sv: 'main', vhd: 'main', cobol: 'main', f90: 'main', pas: 'main',
+    ada: 'main', pro: 'main', d: 'main', cr: 'main', haxe: 'Main', ml: 'main', purs: 'Main',
+    re: 'main', res: 'main', nix: 'default.nix', dhall: 'config', tcl: 'main',
+    raku: 'main', vbs: 'run', wasm: 'module.wat'
+  };
+  const EXT_SET = new Set(Object.values(LANG_EXT));
+  const SLUG_EXT = { dockerfile: 'Dockerfile', makefile: 'Makefile' };
+
+  function extOf(lang) {
+    const l = String(lang || '').toLowerCase().replace(/^language-/, '');
+    return LANG_EXT[l] || (/^[a-z0-9+]{1,10}$/.test(l) ? l : 'txt');
+  }
+  function baseFor(ext) {
+    if (SLUG_EXT[ext]) return SLUG_EXT[ext];
+    if (ext === 'cmake') return 'CMakeLists.txt';
+    if (ext === 'gradle') return 'build.gradle';
+    if (ext === 'wasm') return 'module.wat';
+    return (BASE_NAME[ext] || 'snippet') + '.' + ext;
+  }
+  function cleanPath(raw, ext) {
+    let n = String(raw || '').trim().replace(/^[\s"'`*<>[\]()]+|[\s"'`*<>[\]()]+$/g, '');
+    n = n.replace(/\\/g, '/').replace(/^\/+/, '').replace(/^(\.\.\/)+/, '');
+    n = n.replace(/[^\w./@+-]/g, '-').replace(/-+/g, '-');
+    const base = n.split('/').pop();
+    if (!base || base === '.' || base === '..') n = baseFor(ext);
+    else if (!/\.[A-Za-z0-9]{1,8}$/.test(base)) n = (n.replace(/[-.]+$/, '') || baseFor(ext)) + '.' + ext;
+    return n;
+  }
+  function inferName(before, lang) {
+    const tail = String(before || '').slice(-180);
+    const names = tail.match(/([A-Za-z0-9_][\w./-]{0,80}\.[A-Za-z0-9]{1,8})\b/g) || [];
+    for (let i = names.length - 1; i >= 0; i--) {
+      const cand = names[i].replace(/^[`*_]+/, '');
+      if (EXT_SET.has(cand.split('.').pop().toLowerCase())) return cand;
+    }
+    return '';
+  }
+  function nameFiles(files) {
+    const used = new Set();
+    files.forEach((f, i) => {
+      const ext = extOf(f.lang);
+      let raw = f.file || inferName(f.before, f.lang);
+      let name = raw ? cleanPath(raw, ext) : baseFor(ext);
+      if (!raw && used.has(name)) {
+        const m = name.match(/^(.*?)(\.[^.]*)$/);
+        const stem = m ? m[1] : name;
+        const tail = m ? m[2] : '';
+        let k = 2;
+        while (used.has(stem + '-' + k + tail)) k++;
+        name = stem + '-' + k + tail;
+      }
+      used.add(name);
+      f.file = name;
+      f.ext = ext;
+    });
+    return files;
+  }
+
   /* --- code mode rendering: plan panel + file cards ---------------------- */
   function splitBlocks(text) {
     const files = [];
@@ -160,7 +264,7 @@
       last = re.lastIndex;
     }
     trailer = text.slice(last);
-    return { files, trailer };
+    return { files: nameFiles(files), trailer };
   }
 
   function renderPlan(lead) {
@@ -190,7 +294,7 @@
       '</span></div>';
     html += '<div class="cb-files">';
     files.forEach((f, i) => {
-      const name = f.file || ('snippet' + (f.lang ? '.' + f.lang : '.txt'));
+      const name = f.file;
       html += '<div class="cb-file"><div class="cb-file-h">' +
         '<span class="cb-file-n">' + esc(name) + '</span>' +
         '<span class="cb-file-a">' +
@@ -290,12 +394,176 @@
         const blob = new Blob([f.code + '\n'], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = f.file || 'snippet.txt';
+        a.download = f.file;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       });
     });
   }
+
+  /* --- code workspace: file tree, editor, library ------------------------ */
+  const wsFiles = new Map();
+  let wsActive = null, wsLib = [];
+  try { wsLib = JSON.parse(localStorage.getItem('alag_lib_v1') || '[]'); } catch (e) { wsLib = []; }
+  const libStore = () => { try { localStorage.setItem('alag_lib_v1', JSON.stringify(wsLib.slice(0, 40))); } catch (e) {} };
+
+  function wsStatus(label, done) {
+    const box = $('cwStatus');
+    if (!box) return;
+    if (!label) { box.hidden = true; return; }
+    box.hidden = false;
+    box.classList.toggle('is-done', !!done);
+    $('cwStatusT').textContent = label;
+  }
+
+  function wsList() { return [...wsFiles.entries()].map(([file, v]) => ({ file, ...v })); }
+
+  function wsPathLabel() {
+    const v = wsActive ? wsFiles.get(wsActive) : null;
+    const p = $('cwPath');
+    if (!v) { p.textContent = 'No file open'; return; }
+    const lines = v.code ? v.code.split('\n').length : 0;
+    p.textContent = wsActive + ' \u00b7 ' + lines + (lines === 1 ? ' line' : ' lines') + ' \u00b7 ' + extOf(v.lang).toUpperCase();
+  }
+
+  function wsTree() {
+    const tree = $('cwTree'), tabs = $('cwTabs');
+    const list = wsList().sort((a, b) => a.file.localeCompare(b.file));
+    if (!list.length) {
+      tree.innerHTML = '<p class="cw-empty">No files yet.</p>';
+      tabs.innerHTML = '';
+      return;
+    }
+    tree.innerHTML = list.map(f => {
+      const depth = f.file.split('/').length - 1;
+      return '<button type="button" class="cw-file' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '" style="padding-left:' + (9 + depth * 11) + 'px">' +
+        '<span class="cw-dot"></span>' + esc(f.file) + '</button>';
+    }).join('');
+    tabs.innerHTML = list.map(f => '<button type="button" class="cw-tab' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '">' + esc(f.file.split('/').pop()) + '</button>').join('');
+  }
+
+  function wsLibDraw() {
+    const box = $('cwLib'), clear = $('cwLibClear');
+    clear.hidden = !wsLib.length;
+    if (!wsLib.length) { box.innerHTML = '<p class="cw-empty">Snippets you save stay on this device.</p>'; return; }
+    box.innerHTML = wsLib.map((it, i) =>
+      '<div class="cw-lib-it"><button type="button" class="cw-lib-open" data-lib="' + i + '">' + esc(it.name) + '</button>' +
+      '<button type="button" class="cw-lib-x" data-libx="' + i + '" aria-label="Remove">\u00d7</button></div>').join('');
+  }
+
+  function wsNote(lead) {
+    const note = $('cwNote');
+    const plan = lead ? renderPlan(lead) : '';
+    if (!plan) { note.hidden = true; note.innerHTML = ''; return; }
+    note.hidden = false; note.innerHTML = plan;
+  }
+
+  function wsOpen(file) {
+    if (wsActive && wsFiles.has(wsActive)) wsFiles.get(wsActive).code = $('cwEdit').value;
+    const v = wsFiles.get(file);
+    if (!v) return;
+    wsActive = file;
+    $('cwEdit').value = v.code;
+    wsPathLabel(); wsTree();
+  }
+
+  function wsRefresh() {
+    wsTree();
+    if (wsActive && wsFiles.has(wsActive)) { $('cwEdit').value = wsFiles.get(wsActive).code; }
+    wsPathLabel();
+  }
+
+  function wsIngest(text) {
+    const { files } = splitBlocks(text);
+    if (!files.length) { wsNote(text); return; }
+    files.forEach(f => wsFiles.set(f.file, { code: f.code, lang: f.lang }));
+    wsNote(files[0].before);
+    wsOpen(files[0].file);
+  }
+
+  function wsDownload(name, code) {
+    const blob = new Blob([code + '\n'], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  function wsZip() {
+    if (!wsFiles.size) return;
+    const blob = zipFiles(wsList());
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'alyszagent-project.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  function wsNewFile() {
+    if (wsActive && wsFiles.has(wsActive)) wsFiles.get(wsActive).code = $('cwEdit').value;
+    let n = 1; while (wsFiles.has('untitled-' + n + '.txt')) n++;
+    const name = 'untitled-' + n + '.txt';
+    wsFiles.set(name, { code: '', lang: 'txt' });
+    wsOpen(name);
+    $('cwEdit').focus();
+  }
+
+  function wsAddLib() {
+    if (!wsActive) return;
+    const v = wsFiles.get(wsActive);
+    v.code = $('cwEdit').value;
+    const name = wsActive.split('/').pop();
+    const i = wsLib.findIndex(x => x.name === name);
+    const item = { name, code: v.code };
+    if (i >= 0) wsLib[i] = item; else wsLib.unshift(item);
+    libStore(); wsLibDraw();
+    const b = $('cwLibAdd'); b.textContent = 'Saved'; setTimeout(() => { b.textContent = 'Save to library'; }, 1200);
+  }
+
+  function wsWire() {
+    $('cwTree').addEventListener('click', e => {
+      const b = e.target.closest('[data-open]'); if (b) wsOpen(b.dataset.open);
+    });
+    $('cwTabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-open]'); if (b) wsOpen(b.dataset.open);
+    });
+    $('cwEdit').addEventListener('keydown', e => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const t = e.target, a = t.selectionStart, b2 = t.selectionEnd;
+        t.setRangeText('  ', a, b2, 'end');
+        if (wsActive && wsFiles.has(wsActive)) wsFiles.get(wsActive).code = t.value;
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (wsActive) wsDownload(wsActive, $('cwEdit').value);
+      }
+    });
+    $('cwEdit').addEventListener('input', () => {
+      if (wsActive && wsFiles.has(wsActive)) wsFiles.get(wsActive).code = $('cwEdit').value;
+      wsPathLabel();
+    });
+    $('cwCopy').addEventListener('click', async () => {
+      const b = $('cwCopy');
+      try { await navigator.clipboard.writeText($('cwEdit').value); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Failed'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1200);
+    });
+    $('cwSave').addEventListener('click', () => { if (wsActive) wsDownload(wsActive, $('cwEdit').value); });
+    $('cwZip').addEventListener('click', wsZip);
+    $('cwLibAdd').addEventListener('click', wsAddLib);
+    $('cwNew').addEventListener('click', wsNewFile);
+    $('cwLib').addEventListener('click', e => {
+      const x = e.target.closest('[data-libx]');
+      if (x) { wsLib.splice(+x.dataset.libx, 1); libStore(); wsLibDraw(); return; }
+      const b = e.target.closest('[data-lib]');
+      if (!b) return;
+      const it = wsLib[+b.dataset.lib];
+      if (!it) return;
+      wsFiles.set(it.name, { code: it.code, lang: extOf(it.name.split('.').pop()) });
+      wsOpen(it.name);
+    });
+    $('cwLibClear').addEventListener('click', () => { wsLib = []; libStore(); wsLibDraw(); });
+  }
+  wsWire(); wsLibDraw();
 
   async function send() {
     if (busy) { ctrl?.abort(); return; }
@@ -313,6 +581,7 @@
     const st = document.createElement('span');
     st.className = 'st-status';
     st.innerHTML = '<i class="st-spin" aria-hidden="true"></i><span class="st-st-t">Thinking\u2026</span><span class="st-st-time">0s</span>';
+    wsStatus('Thinking\u2026');
     node.meta.appendChild(st);
     const stT = st.querySelector('.st-st-t'), stTime = st.querySelector('.st-st-time');
     let sawText = false, statusKind = 'run';
@@ -405,27 +674,32 @@
             text += d.content;
             node.bubble.textContent = text;
             msgs.scrollTop = msgs.scrollHeight;
-            if (!sawText) { sawText = true; stT.textContent = codeMode ? 'Building\u2026' : 'Writing\u2026'; }
+            if (!sawText) { sawText = true; stT.textContent = codeMode ? 'Building\u2026' : 'Writing\u2026'; wsStatus(stT.textContent); }
             if (codeMode) {
               const m = /file:\s*(\S+)/g; let last = null, g;
               while ((g = m.exec(text))) last = g[1];
-              if (last) stT.textContent = 'Writing ' + last.replace(/[`*]+/g, '');
+              if (last) { stT.textContent = 'Writing ' + last.replace(/[`*]+/g, ''); wsStatus(stT.textContent); }
             }
             if (text.length > 400 && text.length - lastCheck > 80) {
               lastCheck = text.length;
-              if (loopTail(text)) { looped = true; ctrl.abort(); break; }
+              const cut = loopCut(text);
+              if (cut > 0) {
+                text = text.slice(0, cut).replace(/[\s\n]+$/, '');
+                node.bubble.textContent = text;
+                looped = true; ctrl.abort(); break;
+              }
             }
           }
         }
       }
-      if (codeMode && text.trim()) mountCode(node.bubble, text.trim());
+      if (codeMode && text.trim()) { mountCode(node.bubble, text.trim()); wsIngest(text.trim()); }
       else node.bubble.innerHTML = renderLite(text.trim() || '(empty stream)');
       statusKind = 'ok';
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
       if (e.name === 'AbortError') {
         node.bubble.innerHTML = renderLite(text.trim()) +
-          (looped ? '<p class="st-note">Stopped early — the reply started repeating itself.</p>'
+          (looped ? '<p class="st-note">Trimmed a repeated section — the answer would have looped.</p>'
                   : '<p style="font-size:12px;color:var(--muted)">stopped.</p>');
         if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
       } else if (e instanceof TypeError || /fetch|load failed|network|blocked|refused/i.test(e.message || '')) {
@@ -440,27 +714,61 @@
       if (statusKind === 'ok') {
         stT.textContent = 'Done \u00b7 ' + Math.round((Date.now() - t0) / 1000) + 's';
         stTime.remove();
+        wsStatus(stT.textContent, true);
+        setTimeout(() => wsStatus(null), 1600);
         st.classList.add('is-done');
         setTimeout(() => st.remove(), 1600);
-      } else st.remove();
+      } else { st.remove(); wsStatus(null); }
       clearTimeout(timer); ctrl = null; busy = false; $('stSend').textContent = 'Send'; input.focus();
     }
   }
 
   // Repetition guard: catch a phrase that keeps looping while it streams.
-  function loopTail(t) {
-    const s = t.slice(-400), n = s.length;
-    for (let p = 15; p <= 100; p++) {
-      if (n < p * 4) continue;
+  function loopCut(t) {
+    const s = t, n = s.length;
+    if (n < 500) return -1;
+    let cut = -1;
+    const cutAt = c => { if (c >= 0 && n - c >= 150 && (cut < 0 || c < cut)) cut = c; };
+
+    // 1. a short character period repeated back-to-back
+    for (let p = 12; p <= 200 && p * 4 <= n; p++) {
       const tail = s.slice(n - p);
-      if (!/[\p{L}\p{N}]/u.test(tail)) continue;
+      if (!/[\p{L}\p{N}]/u.test(tail) || tail.replace(/\s/g, '').length < 8) continue;
       let k = n - p, hits = 1;
       while (k - p >= 0 && s.slice(k - p, k) === tail) {
         hits++; k -= p;
-        if (hits >= 4) return true;
+        if (hits >= 4) { cutAt(k + p); break; }
       }
     }
-    return false;
+
+    // 2. the same meaningful line written over and over
+    const lines = s.split('\n');
+    let run = 1;
+    for (let i = lines.length - 2; i >= 0 && i >= lines.length - 80; i--) {
+      const okLine = lines[i].trim().length > 3 && !/^[)\]}>,;]+$/.test(lines[i].trim());
+      if (okLine && lines[i] === lines[i + 1]) run++;
+      else run = 1;
+      if (run >= 6) {
+        let j = i;
+        while (j - 1 >= 0 && lines[j - 1].trim().length > 3 && !/^[)\]}>,;]+$/.test(lines[j - 1].trim()) && lines[j - 1] === lines[i]) j--;
+        cutAt(lines.slice(0, j + 1).join('\n').length);
+        break;
+      }
+    }
+
+    // 3. a three-line block repeated four times
+    const block = lines.slice(-3).join('\n');
+    if (block.trim().length > 20) {
+      let k = n - block.length - 1, hits = 1;
+      while (k > 0) {
+        k = s.lastIndexOf(block, k);
+        if (k < 0) break;
+        hits++;
+        if (hits >= 4) { cutAt(k); break; }
+        k -= 1;
+      }
+    }
+    return cut;
   }
 
   function autosize() {
@@ -581,8 +889,15 @@
     barInd.style.width = b.offsetWidth + 'px';
     barInd.style.transform = `translateX(${b.offsetLeft - barBtns[0].offsetLeft}px)`;
     const input = $('stInput');
-    input.classList.toggle('is-code', mode === 'code');
-    input.placeholder = mode === 'code' ? 'Paste code or ask for a snippet…' : 'Describe the task — or just say hi…';
+    const isCode = mode === 'code';
+    input.classList.toggle('is-code', isCode);
+    input.placeholder = isCode ? 'Describe the app, script or change you want…' : 'Describe the task — or just say hi…';
+    $('stMsgs').hidden = isCode;
+    $('stWs').hidden = !isCode;
+    const eye = document.querySelector('.st-eyebrow'), head = document.querySelector('.st-h2');
+    if (eye) eye.textContent = isCode ? 'Workspace' : 'Chat';
+    if (head) head.textContent = isCode ? 'Files, tree, editor.' : 'Ask, build, ship.';
+    if (isCode) wsRefresh();
   };
   barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(); $('stInput').focus(); }));
   sway();
