@@ -46,6 +46,11 @@ module.exports = async function (req, res) {
   const code = url.searchParams.get('code') || '';
   const auto = url.searchParams.get('auto') === '1';
 
+  // ?reset=1 expires the Pro cookie (log out of Pro on this browser).
+  if (url.searchParams.get('reset') === '1') {
+    res.setHeader('Set-Cookie', 'alagent_pro=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly');
+  }
+
   let granted = false;
   if (!grantedPro(req) && ref) {
     const inv = unpack('alagent_inv', req);
