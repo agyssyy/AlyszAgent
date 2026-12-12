@@ -4,8 +4,8 @@
 
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>AlyszAgent — the AI agent that ships code</title>
-<meta name="description" content="Describe the task. AlyszAgent plans, writes, tests and hands you a reviewed diff — in one macOS-style workspace."/>
+<title>AlyszAgent — agent AI yang ngirim kode</title>
+<meta name="description" content="Jelasin tugasnya. AlyszAgent nyusun rencana, nulis kode, ngetes, dan ngasih diff yang udah di-review — di satu workspace gaya macOS."/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310054D'/%3E%3Cpath d='M19 47 L32 15 L45 47' stroke='%23EEEEEE' stroke-width='5.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M24.5 36 H39.5' stroke='%23787A91' stroke-width='5.5' stroke-linecap='round'/%3E%3C/svg%3E"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -31,43 +31,43 @@
     <nav class="nav-links" aria-label="Main">
       <a href="#demo">Demo</a>
       <a href="#studio" data-studio>Studio</a>
-      <a href="#features">Features</a>
-      <a href="#how">How it works</a>
-      <a href="#" id="docsLink">Docs</a>
+      <a href="#features">Fitur</a>
+      <a href="#how">Cara kerja</a>
+      <a href="#" id="docsLink">Dokumentasi</a>
     </nav>
-    <a class="btn btn-primary btn-sm nav-cta" href="#studio" data-studio>Try Studio</a>
+    <a class="btn btn-primary btn-sm nav-cta" href="#studio" data-studio>Coba Studio</a>
   </div>
 </header>
 
 <main id="top">
 
   <section class="hero">
-    <p class="pill reveal"><span class="dot"></span> autonomous coding agent</p>
+    <p class="pill reveal"><span class="dot"></span> agent coding otonom</p>
     <h1 class="reveal"><span id="typed"></span><span class="caret" aria-hidden="true"></span></h1>
-    <p class="sub reveal">Describe what you want built. AlyszAgent plans the change, writes the code, runs the tests, and hands you a clean diff — inside one focused workspace.</p>
+    <p class="sub reveal">Jelasin apa yang mau dibikin. AlyszAgent nyusun rencana, nulis kodenya, jalanin test, terus ngasih diff yang bersih — semua di satu workspace fokus.</p>
     <div class="hero-actions reveal">
-      <a class="btn btn-primary" href="#studio" data-studio>Watch it code
+      <a class="btn btn-primary" href="#studio" data-studio>Lihat dia ngoding
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <a class="btn btn-ghost" href="#" id="docsHeroLink">Read the docs</a>
+      <a class="btn btn-ghost" href="#" id="docsHeroLink">Baca dokumentasi</a>
     </div>
-    <p class="hero-note reveal">no install · no credit card · just a task</p>
+    <p class="hero-note reveal">tanpa install · tanpa kartu kredit · tinggal kasih tugas</p>
   </section>
 
   <div class="stage reveal" id="demo">
-    <div class="macos" aria-label="AlyszAgent demo window">
+    <div class="macos" aria-label="jendela demo AlyszAgent">
       <div class="titlebar">
         <span class="light close"></span><span class="light min"></span><span class="light max"></span>
         <span class="titlebar-title">AlyszAgent — workspace</span>
-        <span class="badge" id="agentBadge">idle</span>
+        <span class="badge" id="agentBadge">nganggur</span>
       </div>
       <div class="window-body">
         <aside class="sidebar">
-          <p class="side-h">TASK</p>
-          <p class="task" id="taskText">Add a token-bucket rate limiter with Redis backing.</p>
-          <p class="side-h">PLAN</p>
+          <p class="side-h">TUGAS</p>
+          <p class="task" id="taskText">Tambahin rate limiter token-bucket dengan Redis.</p>
+          <p class="side-h">RENCANA</p>
           <ul class="plan" id="planList"></ul>
-          <p class="side-h">FILES</p>
+          <p class="side-h">FILE</p>
           <ul class="filetree">
             <li class="dir">▾ src/</li>
             <li class="file active" id="ftLimiter">limiter.py</li>
@@ -77,7 +77,7 @@
           </ul>
         </aside>
         <section class="editor">
-          <div class="tabbar"><div class="tab"><span class="dot"></span><span id="editorTabName">limiter.py</span></div><select class="lang-pick" id="langPick" aria-label="Language"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="typescript">TypeScript</option><option value="go">Go</option><option value="rust">Rust</option><option value="sql">SQL</option></select></div>
+          <div class="tabbar"><div class="tab"><span class="dot"></span><span id="editorTabName">limiter.py</span></div><select class="lang-pick" id="langPick" aria-label="Bahasa"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="typescript">TypeScript</option><option value="go">Go</option><option value="rust">Rust</option><option value="sql">SQL</option></select></div>
           <pre class="code" id="codePane"><code></code><span class="code-caret" aria-hidden="true"></span></pre>
         </section>
         <section class="terminal">
@@ -92,41 +92,41 @@
 
   <section id="features">
     <div class="wrap">
-      <span class="kicker reveal">Capabilities</span>
-      <h2 class="h2 reveal">Not autocomplete.<br/><em>An agent that owns the loop.</em></h2>
-      <p class="sec-sub reveal">It decides what to touch, proves its work, and shows its reasoning at every step. You stay the reviewer.</p>
+      <span class="kicker reveal">Kemampuan</span>
+      <h2 class="h2 reveal">Bukan autocomplete.<br/><em>Agent yang pegang kendali penuh.</em></h2>
+      <p class="sec-sub reveal">Dia yang mutusin apa yang diubah, buktiin hasilnya, dan nunjukin alasannya di tiap langkah. Lu tetap jadi reviewer-nya.</p>
       <div class="bento">
         <article class="cell reveal">
           <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg></span>
-          <h3>Plans before it types</h3>
-          <p>Every task expands into an explicit, editable checklist. You see the steps, files and risks before a single line is written.</p>
+          <h3>Nyusun rencana dulu sebelum ngetik</h3>
+          <p>Tiap tugas dijabarin jadi checklist yang jelas dan bisa diedit. Lu lihat langkahnya, file-nya, dan risikonya sebelum satu baris pun ditulis.</p>
         </article>
         <article class="cell reveal">
           <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6v14H4zM14 5h6v14h-6zM10 9l2 3-2 3"/></svg></span>
-          <h3>Writes across files</h3>
-          <p>It reads the whole project, not one buffer. New modules, matching tests, doc updates — coordinated in one pass.</p>
+          <h3>Nulis lintas file</h3>
+          <p>Dia baca seluruh project, bukan satu buffer doang. Modul baru, test yang nyocok, update dokumen — semua diselaraskan sekali jalan.</p>
         </article>
         <article class="cell reveal">
           <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-          <h3>Tests its own work</h3>
-          <p>Every change executes against your suite. Failures loop back into the agent until the run is green.</p>
+          <h3>Ngetes hasil kerjanya sendiri</h3>
+          <p>Tiap perubahan dijalanin ke test suite lu. Kalau gagal, balik lagi ke agent sampe semuanya hijau.</p>
           <div class="mini"><i>$</i> pytest -q<br/><b>6 passed</b> in 0.42s</div>
         </article>
         <article class="cell reveal">
           <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/></svg></span>
-          <h3>Reviews the diff</h3>
-          <p>A line-by-line diff with a plain-English summary. You stay the reviewer; it stays the intern.</p>
+          <h3>Nge-review diff-nya</h3>
+          <p>Diff baris per baris plus ringkasan bahasa gampang. Lu tetap reviewer-nya; dia tetap anak magangnya.</p>
         </article>
         <article class="cell wide reveal">
           <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
-          <h3>Interruptible, always</h3>
-          <p>Any keystroke pauses the loop and hands control back. Redirect mid-task without losing context.</p>
-          <div class="mini"><i>agent</i> paused — waiting for input…<br/><b>context kept</b> · 12 steps · 3 files touched</div>
+          <h3>Bisa diinterupsi kapan aja</h3>
+          <p>Satu tombol apa pun bisa nge-pause loop dan balikin kendali ke lu. Belokin di tengah tugas tanpa kehilangan konteks.</p>
+          <div class="mini"><i>agent</i> di-pause — nunggu input…<br/><b>konteks aman</b> · 12 langkah · 3 file diubah</div>
         </article>
         <article class="cell wide reveal">
           <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M7 14h4"/></svg></span>
-          <h3>Works where you work</h3>
-          <p>Browser workspace, CLI companion, or straight into your CI as a review bot. Same agent, same memory.</p>
+          <h3>Jalan di mana pun lu kerja</h3>
+          <p>Workspace di browser, pendamping CLI, atau langsung masuk CI lu sebagai review bot. Agent sama, memori sama.</p>
         </article>
       </div>
     </div>
@@ -134,26 +134,26 @@
 
   <section id="how">
     <div class="wrap">
-      <span class="kicker reveal">Workflow</span>
-      <h2 class="h2 reveal">Three steps. <em>One cup of coffee.</em></h2>
+      <span class="kicker reveal">Alur kerja</span>
+      <h2 class="h2 reveal">Tiga langkah. <em>Segelas kopi.</em></h2>
       <ol class="steps">
         <li class="step reveal">
           <span class="step-num">1</span>
-          <h3>Describe the task</h3>
-          <p>"Add a token-bucket rate limiter with Redis backing and 90% test coverage." Plain language is fine.</p>
-          <span class="tag">you → agent</span>
+          <h3>Jelasin tugasnya</h3>
+          <p>"Tambahin rate limiter token-bucket dengan Redis dan test coverage 90%." Bahasa sehari-hari juga boleh.</p>
+          <span class="tag">lu → agent</span>
         </li>
         <li class="step reveal">
           <span class="step-num">2</span>
-          <h3>Watch it work</h3>
-          <p>The plan appears, code streams into the editor, tests run in the terminal. Interrupt or redirect at any point.</p>
-          <span class="tag">agent runs</span>
+          <h3>Lihat dia kerja</h3>
+          <p>Rencana muncul, kode ngalir ke editor, test jalan di terminal. Interupsi atau belokin kapan pun.</p>
+          <span class="tag">agent jalan</span>
         </li>
         <li class="step reveal">
           <span class="step-num">3</span>
-          <h3>Review and merge</h3>
-          <p>Accept the diff, request changes, or ask follow-ups. The agent keeps full context of the conversation.</p>
-          <span class="tag">you approve</span>
+          <h3>Review terus merge</h3>
+          <p>Terima diff-nya, minta revisi, atau tanya lanjutan. Agent inget seluruh konteks percakapannya.</p>
+          <span class="tag">lu yang setuju</span>
         </li>
       </ol>
     </div>
@@ -161,32 +161,32 @@
 
   <section>
     <div class="quote-box reveal">
-      <blockquote>"It's the first agent demo where the terminal <em>actually going green</em> felt like a release checklist, not a demo trick."</blockquote>
-      <p class="quote-by">— beta tester, platform team</p>
+      <blockquote>"Ini demo agent pertama di mana terminal yang <em>beneran jadi hijau</em> kerasa kayak checklist rilis, bukan trik demo."</blockquote>
+      <p class="quote-by">— beta tester, tim platform</p>
     </div>
   </section>
 </main>
 
 <footer class="footer">
   <div class="footer-inner">
-    <p><span class="brand-inline">AlyszAgent</span> — for people who'd rather review code than write boilerplate.</p>
-    <p>Demo site. The agent simulation runs entirely in your browser.</p>
+    <p><span class="brand-inline">AlyszAgent</span> — buat orang yang lebih milih review kode daripada nulis boilerplate.</p>
+    <p>Situs demo. Simulasi agent-nya jalan sepenuhnya di browser lu.</p>
   </div>
 </footer>
 
 
 <div class="studio" id="studio" role="dialog" aria-modal="true" aria-label="AlyszAgent Studio" hidden>
   <div class="st-top">
-    <a class="st-brand" href="#top" data-studio-close aria-label="Back to AlyszAgent">
+    <a class="st-brand" href="#top" data-studio-close aria-label="Balik ke AlyszAgent">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#10054D"/><path d="M19 47 L32 15 L45 47" stroke="#EEEEEE" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M24.5 36 H39.5" stroke="#787A91" stroke-width="5.5" stroke-linecap="round"/></svg>
       <span>AlyszAgent</span>
     </a>
     <span class="st-pill">studio</span>
     <a class="st-upgrade" href="/payment.html">Upgrade →</a>
     <div class="st-account">
-      <span><b>Axel</b> · Free</span>
-      <div class="st-avatar" title="Signed in as Axel">A</div>
-      <button class="btn btn-ghost btn-sm" data-studio-close type="button">Back to site</button>
+      <span><b>Axel</b> · Gratis</span>
+      <div class="st-avatar" title="Login sebagai Axel">A</div>
+      <button class="btn btn-ghost btn-sm" data-studio-close type="button">Balik ke situs</button>
     </div>
   </div>
   <div class="st-body st-body-1">
@@ -195,10 +195,10 @@
         <div class="st-chat-h">
           <div>
             <p class="st-eyebrow">Chat</p>
-            <h2 class="st-h2">Ask, build, ship.</h2>
+            <h2 class="st-h2">Tanya, bikin, rilis.</h2>
           </div>
           <div class="st-modelwrap">
-            <button class="st-tok st-modelbtn" id="stModelBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="stPicker" title="Choose a model">
+            <button class="st-tok st-modelbtn" id="stModelBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="stPicker" title="Pilih model">
               <span id="stModelName">deepseek-v4.1-flash-free</span>
               <svg width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
             </button>
@@ -208,10 +208,10 @@
         </div>
         <div class="st-msgs" id="stMsgs" role="log" aria-live="polite" aria-label="Conversation"></div>
         <form class="st-composer" id="stForm">
-          <textarea id="stInput" rows="1" placeholder="Describe the task — or just say hi…" aria-label="Message" autocomplete="off"></textarea>
-          <button class="btn btn-primary btn-sm" id="stSend" type="submit">Send</button>
+          <textarea id="stInput" rows="1" placeholder="Jelasin tugasnya — atau sekadar nyapa…" aria-label="Pesan" autocomplete="off"></textarea>
+          <button class="btn btn-primary btn-sm" id="stSend" type="submit">Kirim</button>
         </form>
-        <p class="st-demo" id="stDemo"><span id="stQuota">Alagent · gateway online</span> · <a id="stProviderLink" href="/zen/v1/models" target="_blank" rel="noreferrer">model list</a></p>
+        <p class="st-demo" id="stDemo"><span id="stQuota">AlyszAgent · gateway online</span> · <a id="stProviderLink" href="/zen/v1/models" target="_blank" rel="noreferrer">daftar model</a></p>
       </section>
     </main>
   </div>
@@ -219,19 +219,19 @@
 <div class="st-toast" id="stToast" role="status" aria-live="polite"></div>
 
 <div class="docs-backdrop" id="docsBackdrop" hidden></div>
-<aside class="docs" id="docs" role="dialog" aria-modal="true" aria-label="AlyszAgent documentation" hidden>
+<aside class="docs" id="docs" role="dialog" aria-modal="true" aria-label="dokumentasi AlyszAgent" hidden>
   <div class="docs-head">
-    <h2>Docs</h2>
-    <button class="docs-close" id="docsClose" aria-label="Close documentation">&times;</button>
+    <h2>Dokumentasi</h2>
+    <button class="docs-close" id="docsClose" aria-label="Tutup dokumentasi">&times;</button>
   </div>
-  <input class="docs-search" id="docsSearch" type="search" placeholder="Search docs…" aria-label="Search documentation"/>
+  <input class="docs-search" id="docsSearch" type="search" placeholder="Cari dokumentasi…" aria-label="Cari dokumentasi"/>
   <div class="docs-layout">
-    <nav class="docs-sidebar" id="docsSidebar" aria-label="Documentation pages"></nav>
+    <nav class="docs-sidebar" id="docsSidebar" aria-label="Halaman dokumentasi"></nav>
     <article class="docs-page" id="docsPage"></article>
   </div>
   <div class="docs-pager">
-    <button class="btn btn-ghost btn-sm" id="docsPrev">&larr; Previous</button>
-    <button class="btn btn-ghost btn-sm" id="docsNext">Next &rarr;</button>
+    <button class="btn btn-ghost btn-sm" id="docsPrev">&larr; Sebelumnya</button>
+    <button class="btn btn-ghost btn-sm" id="docsNext">Berikutnya &rarr;</button>
   </div>
 </aside>
 

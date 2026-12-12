@@ -1,4 +1,4 @@
-/* ===== Studio v12 — AlyszAgent on the Alagent provider ===== */
+/* ===== Studio v12 — AlyszAgent on the AlyszAgent Gateway ===== */
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -6,7 +6,7 @@
   /* Provider: Alagent Gateway (same-origin relay, key lives server-side) */
   const PROVIDER = {
     id: 'alagent',
-    name: 'Alagent',
+    name: 'AlyszAgent',
     /* Relative /zen/* path: Vercel rewrites it to /api/zen?path=*, and the
        serverless relay forwards to the configured gateway (same origin, so no
        CORS). Opened as a plain file only the model list falls back to the
@@ -42,7 +42,7 @@
     .catch(() => {});
 
   /* --- request shape ------------------------------------------------------ */
-  const SYSTEM = `Kamu adalah Alagent, asisten AI yang santai, hangat, dan gaul. Jawab dengan bahasa sehari-hari yang natural dan manusiawi, ramah, kadang lucu, tanpa kaku. Kalau pengguna bicara Indonesia, jawab Indonesia yang santai; kalau bahasa lain, ikuti bahasa mereka dengan gaya yang tetap natural. Tetap teliti dan membantu, tapi jangan formal kaku dan jangan pakai frasa AI yang kaku kayak "tentu, saya akan membantu". Jangan berpura-pura jadi sesuatu yang bukan dirimu. Boleh singkat tapi tetap informatif.`;
+  const SYSTEM = `Kamu adalah AlyszAgent, asisten AI yang santai, hangat, dan gaul. Jawab dengan bahasa sehari-hari yang natural dan manusiawi, ramah, kadang lucu, tanpa kaku. Kalau pengguna bicara Indonesia, jawab Indonesia yang santai; kalau bahasa lain, ikuti bahasa mereka dengan gaya yang tetap natural. Tetap teliti dan membantu, tapi jangan formal kaku dan jangan pakai frasa AI yang kaku kayak "tentu, saya akan membantu". Jangan berpura-pura jadi sesuatu yang bukan dirimu. Boleh singkat tapi tetap informatif.`;
   function zenHeaders() {
     return {
       'Content-Type': 'application/json',
@@ -68,7 +68,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'st-msg ' + who;
     wrap.innerHTML = `<div class="st-ava" aria-hidden="true">${who === 'user' ? 'A' : '✦'}</div>
-      <div><div class="st-meta">${who === 'user' ? 'you' : esc(state.model + ' · Alagent')}</div><div class="st-bub"></div></div>`;
+      <div><div class="st-meta">${who === 'user' ? 'you' : esc(state.model + ' · AlyszAgent')}</div><div class="st-bub"></div></div>`;
     msgs.appendChild(wrap);
     msgs.scrollTop = msgs.scrollHeight;
     return { bubble: wrap.querySelector('.st-bub'), meta: wrap.querySelector('.st-meta') };
@@ -117,7 +117,7 @@
         } catch (net) {
           if (net.name === 'AbortError' || attempts >= 2) throw net;
           attempts++;
-          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">no reply yet, retrying ${attempts}/2…</p>`;
+          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">belum ada balasan, coba lagi ${attempts}/2…</p>`;
           await new Promise(r => setTimeout(r, 2500));
           live.headers = zenHeaders();
           continue;
@@ -125,7 +125,7 @@
         if (res.status === 502 || res.status === 503 || res.status === 504) {
           if (attempts >= 2) break;
           attempts++;
-          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">upstream busy, retrying ${attempts}/2…</p>`;
+          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">upstream sibuk, coba lagi ${attempts}/2…</p>`;
           await new Promise(r => setTimeout(r, 3000));
           live.headers = zenHeaders();
           continue;
@@ -160,8 +160,8 @@
           convo.pop();
           return;
         }
-        const up = (res.status === 502 || res.status === 503 || res.status === 504) ? '<p style="font-size:11px;line-height:1.6;color:var(--muted)">The endpoint answered but the upstream provider failed. Try again in a moment.</p>' : '';
-        node.bubble.innerHTML = `<p><b>AlyszAgent returned ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
+        const up = (res.status === 502 || res.status === 503 || res.status === 504) ? '<p style="font-size:11px;line-height:1.6;color:var(--muted)">Endpoint-nya jawab tapi provider upstream gagal. Coba lagi bentar.</p>' : '';
+        node.bubble.innerHTML = `<p><b>AlyszAgent balikin ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
         convo.pop();
         return;
       }
@@ -197,17 +197,17 @@
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
       if (e.name === 'AbortError') {
-        node.bubble.innerHTML = renderLite(text.trim()) + '<p style="font-size:12px;color:var(--muted)">stopped.</p>';
+        node.bubble.innerHTML = renderLite(text.trim()) + '<p style="font-size:12px;color:var(--muted)">dihentikan.</p>';
         if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
       } else if (e instanceof TypeError || /fetch|load failed|network|blocked|refused/i.test(e.message || '')) {
-        node.bubble.innerHTML = `<p><b>Request blocked by the browser.</b></p><p>The gateway answers without CORS headers, so a standalone file cannot read the reply. This build must be served with its relay, or the provider must change.</p>`;
+        node.bubble.innerHTML = `<p><b>Request diblokir browser.</b></p><p>Gateway jawab tanpa header CORS, jadi file standalone gak baca baliknya. Build ini harus disajikan bareng relay-nya, atau provider-nya harus diubah.</p>`;
         convo.pop();
       } else {
-        node.bubble.innerHTML = `<p><b>Request failed.</b></p><p>${esc(e.message)}</p>`;
+        node.bubble.innerHTML = `<p><b>Request gagal.</b></p><p>${esc(e.message)}</p>`;
         convo.pop();
       }
     } finally {
-      clearTimeout(timer); ctrl = null; busy = false; $('stSend').textContent = 'Send'; input.focus();
+      clearTimeout(timer); ctrl = null; busy = false; $('stSend').textContent = 'Kirim'; input.focus();
     }
   }
 
@@ -275,10 +275,10 @@
 
   function paintQuota() {
     if (!quotaEl) return;
-    if (isPro) { quotaEl.innerHTML = '<b>Pro</b> · unlimited'; return; }
+    if (isPro) { quotaEl.innerHTML = '<b>Pro</b> · tanpa batas'; return; }
     if (lastLimit == null) { quotaEl.textContent = 'AlyszAgent · gateway online'; return; }
     const left = lastQuota == null ? '?' : lastQuota;
-    quotaEl.innerHTML = `Free · <b>${left}</b>/${lastLimit} tersisa hari ini · <a href="/payment.html">Upgrade</a>`;
+    quotaEl.innerHTML = `Gratis · <b>${left}</b>/${lastLimit} tersisa hari ini · <a href="/payment.html">Upgrade</a>`;
   }
   function readQuotaHeaders(res) {
     const q = res.headers.get('X-Alagent-Quota');
@@ -339,8 +339,8 @@
   });
 
   syncModelLabel();
-  addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>Alagent</b> gateway. Pick a model with the button above the chat.`;
-  addMsg('bot').bubble.innerHTML = `Say hi, ask for code, or ask for a plan.`;
+  addMsg('bot').bubble.innerHTML = `AlyszAgent jalan di gateway <b>AlyszAgent</b>. Pilih model lewat tombol di atas chat.`;
+  addMsg('bot').bubble.innerHTML = `Nyapa aja, minta kode, atau minta rencana.`;
 
   if (location.hash === '#studio') open();
   window.addEventListener('hashchange', () => {

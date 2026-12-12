@@ -14,8 +14,8 @@ const API_KEY = process.env.TRIPAY_API_KEY || '';
 const PRIVATE_KEY = process.env.TRIPAY_PRIVATE_KEY || '';
 
 const PLANS = {
-  pro: { label: 'Alagent Pro', amountUsd: 3.5, seats: 1 },
-  max: { label: 'Alagent Max', amountUsd: 6.0, seats: 4 }
+  pro: { label: 'AlyszAgent Pro', amountUsd: 3.5, seats: 1 },
+  max: { label: 'AlyszAgent Max', amountUsd: 6.0, seats: 4 }
 };
 const IDR_PER_USD = Number(process.env.IDR_PER_USD || 16500);
 const PRO_DAYS = 30;
@@ -46,7 +46,7 @@ async function handler(req, res) {
       method: 'QRIS',
       merchant_ref: ref,
       amount,
-      customer_name: 'Alagent user ' + uid.slice(0, 8),
+      customer_name: 'AlyszAgent user ' + uid.slice(0, 8),
       customer_email: body.email || 'user@alagent.app',
       order_items: [{ sku: plan, name: PLANS[plan].label, price: amount, quantity: 1 }],
       expired_time: Math.floor(Date.now() / 1000) + 3600,

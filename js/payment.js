@@ -1,4 +1,4 @@
-// js/payment.js — checkout flow for Alagent Pro/Max.
+// js/payment.js — alur checkout buat AlyszAgent Pro/Max.
 // Works in mock mode (no Tripay credentials) and real mode (Tripay QRIS).
 (function () {
   var invoiceId = new URLSearchParams(location.search).get('invoice');
@@ -71,7 +71,7 @@
       } else {
         showQRIS(d, plan);
       }
-    } catch (e) { showErr('Network error: ' + e.message); btn.disabled = false; btn.textContent = 'Coba Lagi'; }
+    } catch (e) { showErr('Error jaringan: ' + e.message); btn.disabled = false; btn.textContent = 'Coba Lagi'; }
   }
 
   function showMockPayment(d, plan) {

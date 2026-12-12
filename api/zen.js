@@ -1,4 +1,4 @@
-// /api/zen - same-origin relay for the Alagent gateway.
+// /api/zen - same-origin relay for the AlyszAgent gateway.
 //
 // The gateway sends no CORS headers, so a browser discards the fetch() reply
 // before it reaches the app: the request never fails, the upstream answers,
@@ -135,7 +135,7 @@ async function handler(req, res) {
     upstream = await fetch(upstreamUrl, { method: req.method, headers, body });
   } catch (err) {
     res.setHeader('Content-Type', 'application/json');
-    res.status(502).send(JSON.stringify({ type: 'error', message: 'Alagent gateway unreachable' }));
+    res.status(502).send(JSON.stringify({ type: 'error', message: 'AlyszAgent gateway unreachable' }));
     return;
   }
 
