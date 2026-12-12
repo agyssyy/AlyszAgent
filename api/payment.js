@@ -1,17 +1,24 @@
-// POST /api/payment - create an invoice (Tripay QRIS, or a local demo
-// invoice when Tripay credentials are absent).
+// POST /api/payment - create a Tripay QRIS invoice (closed payment), or a
+// local demo invoice when Tripay credentials are absent.
 //
 // Env vars:
-//   TRIPAY_API_KEY, TRIPAY_PRIVATE_KEY, TRIPAY_MERCHANT_CODE
-//   (empty -> mock mode: payment succeeds after "simulate" call)
+//   TRIPAY_API_KEY       - merchant API key (sandbox or production)
+//   TRIPAY_PRIVATE_KEY   - merchant private key
+//   TRIPAY_MERCHANT_CODE - merchant code (e.g. T0001)
+//   TRIPAY_BASE          - optional API base, e.g. https://tripay.co.id/api-sandbox
+//   TRIPAY_METHOD        - optional channel code, default QRIS
+//   PUBLIC_URL           - optional site origin for callback/return URLs
+//   IDR_PER_USD          - optional IDR conversion, default 16500
+//   (empty credentials -> mock mode: payment succeeds via the simulate button)
 
 const crypto = require('crypto');
-const { pack, getQuota, saveQuota } = require('./lib');
+const { pack, getQuota } = require('./lib');
 
-const TRIPAY_BASE = process.env.TRIPAY_BASE || 'https://tripay.co.id/api';
+const TRIPAY_BASE = (process.env.TRIPAY_BASE || 'https://tripay.co.id/api').replace(/\/$/, '');
 const MERCHANT = process.env.TRIPAY_MERCHANT_CODE || '';
 const API_KEY = process.env.TRIPAY_API_KEY || '';
 const PRIVATE_KEY = process.env.TRIPAY_PRIVATE_KEY || '';
+const CHANNEL = process.env.TRIPAY_METHOD || 'QRIS';
 
 const PLANS = {
   pro: { label: 'AlyszAgent Pro', amountUsd: 3.5, seats: 1 },
@@ -20,8 +27,15 @@ const PLANS = {
 const IDR_PER_USD = Number(process.env.IDR_PER_USD || 16500);
 const PRO_DAYS = 30;
 
+function siteOrigin(req) {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
+  const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  const host = (req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
+  return proto + '://' + host;
+}
+
 async function readJson(req) {
-  if (req.body && typeof req.body === 'object') return req.body;
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
   const chunks = [];
   for await (const c of req) chunks.push(c);
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
@@ -29,57 +43,77 @@ async function readJson(req) {
 }
 
 async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
 
   const body = await readJson(req);
   const plan = PLANS[body.plan] ? body.plan : 'pro';
   const { uid } = getQuota(req, res);
+  const origin = siteOrigin(req);
 
   const amount = Math.round(PLANS[plan].amountUsd * IDR_PER_USD);
-  const ref = 'AG-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
+  // The plan rides inside the ref because the Tripay callback never reaches
+  // the buyer's browser, so it cannot read our signed cookie.
+  const ref = 'AG-' + plan + '-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex');
 
   let invoice;
   if (MERCHANT && API_KEY && PRIVATE_KEY) {
     // --- real Tripay QRIS invoice -----------------------------------------
     const payload = {
-      method: 'QRIS',
+      method: CHANNEL,
       merchant_ref: ref,
       amount,
-      customer_name: 'AlyszAgent user ' + uid.slice(0, 8),
+      customer_name: 'AlyszAgent ' + uid.slice(0, 8),
       customer_email: body.email || 'user@alagent.app',
+      customer_phone: body.phone || '08123456789',
       order_items: [{ sku: plan, name: PLANS[plan].label, price: amount, quantity: 1 }],
+      callback_url: origin + '/api/callback',
+      return_url: origin + '/payment.html?ref=' + encodeURIComponent(ref),
       expired_time: Math.floor(Date.now() / 1000) + 3600,
       signature: crypto.createHmac('sha256', PRIVATE_KEY)
         .update(MERCHANT + ref + amount).digest('hex')
     };
-    const r = await fetch(TRIPAY_BASE + '/transaction/create', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data.success) {
-      res.status(502).json({ error: 'gateway_error', detail: data });
+    let r;
+    try {
+      r = await fetch(TRIPAY_BASE + '/transaction/create', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      res.status(502).json({ error: 'gateway_unreachable', detail: String(e.message || e) });
       return;
     }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.success) {
+      res.status(502).json({ error: 'gateway_error', detail: (data && data.message) || data });
+      return;
+    }
+    const d = data.data || {};
     invoice = {
       mode: 'tripay', ref, plan, amount,
-      checkout_url: data.data.checkout_url,
-      qr_url: (data.data.qr_url) || null,
-      pay_code: data.data.pay_code || null
+      reference: d.reference || null,
+      checkout_url: d.checkout_url || null,
+      qr_url: d.qr_url || null,
+      qr_string: d.qr_string || null,
+      pay_code: d.pay_code || null,
+      payment_name: d.payment_name || CHANNEL,
+      expires_at: d.expired_time ? d.expired_time * 1000 : Date.now() + 3600 * 1000
     };
   } else {
     // --- mock mode (no Tripay credentials yet) -----------------------------
     invoice = {
       mode: 'mock', ref, plan, amount,
-      checkout_url: '/payment.html?invoice=' + ref,
-      qr_url: null
+      checkout_url: '/payment.html?ref=' + encodeURIComponent(ref),
+      qr_url: null,
+      payment_name: 'QRIS (mock)',
+      expires_at: Date.now() + 3600 * 1000
     };
   }
 
-  // remember the pending invoice on the client
-  pack('alagent_inv', { ref, plan, ts: Date.now() }, res, 1);
+  // remember the pending invoice on the client so the page can poll it
+  pack('alagent_inv', { ref, plan, amount, ts: Date.now() }, res, 1);
   res.status(200).json(invoice);
 }
 

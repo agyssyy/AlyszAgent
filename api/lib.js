@@ -65,4 +65,13 @@ function grantedPro(req) {
   return !!(p && p.pro && (!p.exp || Number(p.exp) > Date.now()));
 }
 
-module.exports = { sign, pack, unpack, freeQuota, getQuota, saveQuota, grantedPro, todayKey };
+// Invoice refs look like AG-<plan>-<time>-<random>, e.g. AG-pro-m5x2k1-a1b2c3.
+// The callback has no access to the buyer's browser cookies, so the plan is
+// encoded in the ref Tripay echoes back to us.
+const PLANS = ['pro', 'max'];
+function planFromRef(ref) {
+  const m = /^AG-(pro|max)-/.exec(String(ref || ''));
+  return m ? m[1] : null;
+}
+
+module.exports = { sign, pack, unpack, freeQuota, getQuota, saveQuota, grantedPro, todayKey, PLANS, planFromRef };

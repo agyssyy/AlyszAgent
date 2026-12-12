@@ -1,37 +1,51 @@
-// js/payment.js — alur checkout buat AlyszAgent Pro/Max.
+// js/payment.js — checkout flow for AlyszAgent Pro/Max.
 // Works in mock mode (no Tripay credentials) and real mode (Tripay QRIS).
 (function () {
-  var invoiceId = new URLSearchParams(location.search).get('invoice');
-  var plan = new URLSearchParams(location.search).get('plan');
+  var params = new URLSearchParams(location.search);
+  var ref = params.get('ref');
+  var reference = params.get('reference');
+  var planParam = params.get('plan');
+  var isMock = params.get('mock') === '1';
 
-  // --- render state on load -----------------------------------------------
-  if (invoiceId) showInvoice(invoiceId, plan);
+  if (ref) showInvoice(ref, reference, planParam, isMock);
   else pollStatus();
 
-  async function pollStatus() {
+  function statusUrl(q) {
+    var p = new URLSearchParams();
+    if (q && q.ref) p.set('ref', q.ref);
+    if (q && q.reference) p.set('reference', q.reference);
+    if (q && q.mock) p.set('mock', '1');
+    var s = p.toString();
+    return '/api/status' + (s ? '?' + s : '');
+  }
+
+  async function pollStatus(q) {
     try {
-      var r = await fetch('/api/status', { credentials: 'include' });
+      var r = await fetch(statusUrl(q), { credentials: 'include', cache: 'no-store' });
       var d = await r.json();
       if (d.pro) {
         showProBadge(d.plan);
         showOk('✓ Pro account active! You have unlimited access. <a href="/">Start chatting →</a>');
-        // Refresh page every 10s to keep status in sync
         setTimeout(pollStatus, 10000);
       } else {
-        setTimeout(pollStatus, 3000);
+        setTimeout(function () { pollStatus(q); }, q && q.ref ? 4000 : 3000);
       }
-    } catch (e) { setTimeout(pollStatus, 5000); }
+    } catch (e) { setTimeout(function () { pollStatus(q); }, 5000); }
   }
 
   function showProBadge(plan) {
-    ['btn-pro','btn-max'].forEach(function(id) {
+    ['btn-pro', 'btn-max'].forEach(function (id) {
       var b = document.getElementById(id);
-      if (b) { b.textContent = '✓ Sudah Pro'; b.disabled = true; }
+      if (b) { b.textContent = '✓ Already Pro'; b.disabled = true; }
     });
     var cards = document.querySelectorAll('.card');
-    cards.forEach(function(c) { c.style.opacity = '0.5'; });
-    var proCard = document.getElementById(plan + '-card');
-    if (proCard) { proCard.style.opacity = '1'; var btn = proCard.querySelector('.cta'); if (btn) { btn.textContent = '✓ Plan Aktif'; btn.disabled = true; } }
+    cards.forEach(function (c) { c.style.opacity = '0.5'; });
+    var proCard = document.getElementById((plan || 'pro') + '-card');
+    if (proCard) {
+      proCard.style.opacity = '1';
+      var btn = proCard.querySelector('.cta');
+      if (btn) { btn.textContent = '✓ Plan Active'; btn.disabled = true; }
+    }
   }
 
   function showOk(html) {
@@ -47,7 +61,7 @@
     el.classList.add('show');
     document.getElementById('pay-ok').classList.remove('show');
   }
-  function goHome() { location.href = '/'; }
+  function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 
   // --- checkout -------------------------------------------------------------
   async function checkout(plan) {
@@ -64,67 +78,78 @@
       });
       var d = await r.json();
 
-      if (!r.ok) { showErr('Failed to create invoice: ' + (d.error || r.status)); btn.disabled = false; btn.textContent = 'Try Again'; return; }
-
-      if (d.mode === 'mock') {
-        showMockPayment(d, plan);
-      } else {
-        showQRIS(d, plan);
+      if (!r.ok) {
+        var msg = d.error === 'gateway_error'
+          ? 'Payment gateway error. Please try again later.'
+          : d.error === 'gateway_unreachable'
+            ? 'Payment gateway unreachable. Please try again.'
+            : 'Failed to create invoice: ' + (d.error || r.status);
+        showErr(msg);
+        btn.disabled = false; btn.textContent = 'Try Again';
+        return;
       }
-    } catch (e) { showErr('Network error: ' + e.message); btn.disabled = false; btn.textContent = 'Try Again'; }
+
+      if (d.mode === 'mock') showMockPayment(d, plan);
+      else showQRIS(d, plan);
+    } catch (e) {
+      showErr('Network error: ' + e.message);
+      btn.disabled = false; btn.textContent = 'Try Again';
+    }
   }
+  window.checkout = checkout;
 
   function showMockPayment(d, plan) {
-    showOk('Mock mode: Invoice <code>' + d.ref + '</code> created (Rp ' + d.amount.toLocaleString('id') + ').' +
-      ' Set <code>TRIPAY_API_KEY</code> in Vercel to enable real QRIS. ' +
+    showOk('Mock mode: invoice <code>' + d.ref + '</code> created (' + rupiah(d.amount) + '). ' +
+      'Set <code>TRIPAY_API_KEY</code> in Vercel to enable real QRIS. ' +
       '<button class="cta" style="margin-top:1rem" onclick="simulatePaid(\'' + d.ref + '\',\'' + plan + '\')">Simulate Payment (test)</button>');
   }
 
-  // Real QRIS: open Tripay checkout in popup, then poll /api/status.
+  // Real QRIS: open Tripay checkout in a popup, then poll /api/status?ref=….
+  // Tripay verifies the invoice server-side before Pro is granted.
   function showQRIS(d, plan) {
-    showOk('Silakan bayar via QRIS. Popup akan terbuka.<br>' +
-      'Invoice: <code>' + d.ref + '</code> · Rp ' + d.amount.toLocaleString('id') +
-      '<br><br>Jangan tutup halaman ini sebelum popup selesai.');
-    if (d.checkout_url) window.open(d.checkout_url, '_blank', 'width=400,height=600');
-    // Poll for pro status (Tripay webhook hits /api/callback after payment).
+    showOk('Please pay via ' + (d.payment_name || 'QRIS') + '. The payment page will open in a popup.<br>' +
+      'Invoice: <code>' + d.ref + '</code> · ' + rupiah(d.amount) +
+      '<br><br>Keep this page open until the payment finishes.');
+    if (d.checkout_url) window.open(d.checkout_url, '_blank', 'width=420,height=640');
+
     var tries = 0;
-    var interval = setInterval(async function() {
+    var interval = setInterval(async function () {
       tries++;
       try {
-        var r = await fetch('/api/status', { credentials: 'include' });
+        var r = await fetch(statusUrl({ ref: d.ref, reference: d.reference }), { credentials: 'include', cache: 'no-store' });
         var s = await r.json();
         if (s.pro) {
           clearInterval(interval);
           showProBadge(s.plan);
           showOk('✓ Payment successful! Pro account active. <a href="/">Start chatting →</a>');
-        } else if (tries > 120) { // 10 min timeout
+        } else if (tries > 180) { // 15 min timeout
           clearInterval(interval);
-          showErr('Timed out. Make sure the QRIS is paid, then refresh the page.');
+          showErr('Timed out. If you already paid, refresh this page to sync your plan.');
         }
       } catch (e) {}
     }, 5000);
   }
 
-  // Test helper: simulates a paid webhook (only works in mock mode).
-  async function simulatePaid(ref, plan) {
+  // Test helper: mock mode only (no Tripay credentials configured).
+  async function simulatePaid(invoiceRef, plan) {
     try {
-      await fetch('/api/callback', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ merchant_ref: ref, status: 'PAID', amount: 0 })
-      });
-      showOk('✓ Simulation succeeded! <a href="/">Start chatting →</a>');
-      pollStatus();
+      var r = await fetch(statusUrl({ ref: invoiceRef, mock: true }), { credentials: 'include', cache: 'no-store' });
+      var d = await r.json();
+      if (d.pro) {
+        showProBadge(d.plan);
+        showOk('✓ Simulation succeeded! <a href="/">Start chatting →</a>');
+      } else {
+        showErr('Simulation failed: invoice not found.');
+      }
     } catch (e) { showErr('Simulation failed: ' + e.message); }
   }
-  window.simulatePaid = simulatePaid; // expose for onclick
+  window.simulatePaid = simulatePaid;
 
-  // Show invoice page after Tripay redirect (if user clicks "Selesai" in popup).
-  function showInvoice(invoiceId, plan) {
-    showOk('Invoice <code>' + invoiceId + '</code> diproses. ' +
-      'Jika sudah bayar, tunggu beberapa detik…');
-    pollStatus();
+  // Back from Tripay: the return_url carries the ref.
+  function showInvoice(invoiceRef, referenceId, plan, mock) {
+    showOk('Invoice <code>' + invoiceRef + '</code> is being processed. ' +
+      'If you already paid, wait a few seconds…');
+    pollStatus({ ref: invoiceRef, reference: referenceId, mock: mock || isMock });
   }
 
 })();

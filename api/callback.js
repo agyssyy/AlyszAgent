@@ -1,55 +1,60 @@
 // POST /api/callback - Tripay payment notification webhook.
 //
-// Tripay POSTs here after a payment is received.  We verify the signature
-// (X-Callback-Signature header = HMAC-SHA256 of merchant_ref + status + amount)
-// and set the signed "pro" cookie on success.
+// Tripay POSTs here after a payment is received. The signature is
+// X-Callback-Signature = HMAC-SHA256(raw JSON body, private key), so the raw
+// body must be verified before parsing.
+//
+// The callback comes from Tripay's server, not the buyer's browser, so it
+// cannot set the buyer's Pro cookie. It only acknowledges (and logs) the
+// payment; the browser polls /api/status?ref=... which re-checks the invoice
+// against Tripay and grants Pro there.
 
 const crypto = require('crypto');
-const { pack, unpack } = require('./lib');
 
 const PRIVATE_KEY = process.env.TRIPAY_PRIVATE_KEY || '';
-const PRO_DAYS = 30;
 
-function readBody(req) {
-  if (req.body && typeof req.body === 'object') return Promise.resolve(req.body);
+async function rawBody(req) {
+  if (Buffer.isBuffer(req.rawBody)) return req.rawBody;
+  if (typeof req.rawBody === 'string') return Buffer.from(req.rawBody);
+  if (Buffer.isBuffer(req.body)) return req.body;
+  if (typeof req.body === 'string') return Buffer.from(req.body);
+  if (req.body && typeof req.body === 'object') return Buffer.from(JSON.stringify(req.body));
   const chunks = [];
-  return new Promise(resolve => {
-    req.on('data', c => chunks.push(c));
-    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { resolve({}); } });
-  });
+  for await (const c of req) chunks.push(c);
+  return Buffer.concat(chunks);
 }
 
 async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).end(); return; }
-  const body = await readBody(req);
-  const sig = req.headers['x-callback-signature'] || '';
-  const merchant_ref = body.merchant_ref || '';
-  const status = body.status || '';
-  const amount = body.amount != null ? String(body.amount) : '';
 
-  if (PRIVATE_KEY && sig) {
-    const valid = crypto.createHmac('sha256', PRIVATE_KEY)
-      .update(merchant_ref + status + amount).digest('hex');
+  const raw = await rawBody(req);
+  const sig = req.headers['x-callback-signature'] || '';
+
+  if (PRIVATE_KEY) {
+    const valid = crypto.createHmac('sha256', PRIVATE_KEY).update(raw).digest('hex');
     if (valid !== sig) {
       console.error('callback signature mismatch');
-      res.status(403).json({ error: 'invalid signature' });
+      res.status(403).json({ success: false, message: 'Invalid signature' });
       return;
     }
   }
 
-  if (status !== 'PAID') { res.status(200).json({ received: true }); return; }
+  let body = {};
+  try { body = JSON.parse(raw.toString('utf8') || '{}'); } catch {}
 
-  const inv = unpack('alagent_inv', req);
-  if (!inv || inv.ref !== merchant_ref) {
-    console.warn('callback for unknown ref', merchant_ref);
-    res.status(200).json({ received: true });
+  if (body.status !== 'PAID') {
+    res.status(200).json({ success: true });
     return;
   }
 
-  const exp = Date.now() + PRO_DAYS * 86400 * 1000;
-  pack('alagent_pro', { pro: true, plan: inv.plan, exp }, res, 32);
-  console.log('payment success', { ref: merchant_ref, plan: inv.plan });
-  res.status(200).json({ received: true, pro: true, plan: inv.plan, exp: new Date(exp).toISOString() });
+  console.log('payment paid', {
+    ref: body.merchant_ref || '',
+    amount: body.total_amount || body.amount || 0,
+    method: body.payment_method || ''
+  });
+  // Tripay expects exactly { success: true } and retries up to 3 times.
+  res.status(200).json({ success: true });
 }
 
 module.exports = handler;
