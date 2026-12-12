@@ -65,6 +65,20 @@ function grantedPro(req) {
   return !!(p && p.pro && (!p.exp || Number(p.exp) > Date.now()));
 }
 
+// Short-lived signed tokens carried in a URL (share links, QR codes).
+function signToken(obj) {
+  const payload = Buffer.from(JSON.stringify(obj)).toString('base64url');
+  return payload + '.' + sign(payload);
+}
+function readToken(token) {
+  const [payload, mac] = String(token || '').split('.');
+  if (!payload || !mac) return null;
+  try {
+    if (sign(payload) !== mac) return null;
+    return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+  } catch { return null; }
+}
+
 // Invoice refs look like AG-<plan>-<time>-<random>, e.g. AG-pro-m5x2k1-a1b2c3.
 // The callback has no access to the buyer's browser cookies, so the plan is
 // encoded in the ref Tripay echoes back to us.
@@ -118,5 +132,5 @@ function planFromRef(ref) {
 
 module.exports = {
   sign, pack, unpack, freeQuota, getQuota, saveQuota, grantedPro, todayKey,
-  PLANS, planFromRef, planAmount, PLAN_LABEL, planDays, approveCode, checkApproveCode
+  PLANS, planFromRef, planAmount, PLAN_LABEL, planDays, signToken, readToken, approveCode, checkApproveCode
 };

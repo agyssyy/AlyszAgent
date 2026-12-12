@@ -336,6 +336,8 @@
 
   function paintQuota() {
     if (!quotaEl) return;
+    const shareEl = $('stShare');
+    if (shareEl) shareEl.hidden = !isPro;
     if (isPro) { quotaEl.innerHTML = '<b>' + planLabel() + '</b> · unlimited'; return; }
     if (lastLimit == null) { quotaEl.textContent = 'AlyszAgent · gateway online'; return; }
     const left = lastQuota == null ? '?' : lastQuota;
@@ -421,6 +423,46 @@
     if (!picker.hidden) { closePicker(); return; }
     close();
   });
+
+  /* share to another device */
+  const shareBtn = $('stShare');
+  const qrBox = $('stQr');
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('stToast'); if (!t) return;
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+  function qrSvg(text) {
+    try { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr.createSvgTag({ cellSize: 6, margin: 8 }); }
+    catch (e) { return ''; }
+  }
+  function closeQr() { qrBox.hidden = true; }
+  if (shareBtn && qrBox) {
+    shareBtn.addEventListener('click', async () => {
+      shareBtn.disabled = true;
+      try {
+        const r = await fetch('/api/share', { method: 'POST', credentials: 'include' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.url) throw new Error(d.error || 'share_failed');
+        $('stQrImg').innerHTML = qrSvg(d.url);
+        $('stQrLink').value = d.url;
+        $('stQrNote').textContent = 'Valid for 15 minutes. Redeeming it on another device unlocks the same plan there.';
+        qrBox.hidden = false;
+      } catch (e) {
+        toast(e.message === 'not_pro' ? 'Only a paid plan can be shared.' : 'Could not create a link. Try again.');
+      } finally { shareBtn.disabled = false; }
+    });
+    $('stQrClose').addEventListener('click', closeQr);
+    qrBox.addEventListener('click', e => { if (e.target === qrBox) closeQr(); });
+    $('stQrCopy').addEventListener('click', async () => {
+      const btn = $('stQrCopy'), link = $('stQrLink').value;
+      try { await navigator.clipboard.writeText(link); btn.textContent = 'Copied'; }
+      catch (e) { $('stQrLink').select(); document.execCommand && document.execCommand('copy'); btn.textContent = 'Copied'; }
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !qrBox.hidden) closeQr(); });
+  }
 
   syncModelLabel();
   addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>Alagent Gateway</b>. Pick a model with the button above the chat.`;

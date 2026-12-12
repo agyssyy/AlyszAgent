@@ -202,6 +202,10 @@
             <h2 class="st-h2">Ask, build, ship.</h2>
           </div>
           <div class="st-modelwrap">
+            <button class="st-device" id="stShare" type="button" hidden title="Use this plan on another device">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 20h1v1h-1zM17 21h1"/></svg>
+              <span>Other device</span>
+            </button>
             <button class="st-tok st-modelbtn" id="stModelBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="stPicker" title="Choose a model">
               <span id="stModelName">GPT 5.6</span>
               <svg width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
@@ -227,6 +231,20 @@
 </div>
 <div class="st-toast" id="stToast" role="status" aria-live="polite"></div>
 
+<div class="st-qr" id="stQr" hidden>
+  <div class="st-qr-card" role="dialog" aria-modal="true" aria-labelledby="stQrTitle">
+    <button class="st-qr-x" id="stQrClose" type="button" aria-label="Close">&times;</button>
+    <h3 id="stQrTitle">Use this plan on another device</h3>
+    <p>Scan the code with the camera on your other phone, or send the link. It works once redeemed and expires in 15 minutes.</p>
+    <div class="st-qr-img" id="stQrImg"></div>
+    <div class="st-qr-row">
+      <input class="st-qr-link" id="stQrLink" readonly aria-label="Share link">
+      <button class="btn btn-primary btn-sm" id="stQrCopy" type="button">Copy</button>
+    </div>
+    <p class="st-qr-note" id="stQrNote"></p>
+  </div>
+</div>
+
 <div class="docs-backdrop" id="docsBackdrop" hidden></div>
 <aside class="docs" id="docs" role="dialog" aria-modal="true" aria-label="AlyszAgent documentation" hidden>
   <div class="docs-head">
@@ -247,6 +265,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script src="js/qrcode.js"></script>
 <script src="js/hero.js"></script>
 <script src="js/studio.js"></script>
 </body>
