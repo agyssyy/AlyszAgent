@@ -330,6 +330,24 @@
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
   });
 
+  /* chat / code switch */
+  let mode = 'chat';
+  const bar = $('stBar');
+  const barInd = bar.querySelector('.st-bar-ind');
+  const barBtns = [...bar.querySelectorAll('.st-bar-btn')];
+  const sway = () => {
+    const b = barBtns.find(x => x.dataset.mode === mode) || barBtns[0];
+    barBtns.forEach(x => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-selected', String(x === b)); });
+    barInd.style.width = b.offsetWidth + 'px';
+    barInd.style.transform = `translateX(${b.offsetLeft - barBtns[0].offsetLeft}px)`;
+    const input = $('stInput');
+    input.classList.toggle('is-code', mode === 'code');
+    input.placeholder = mode === 'code' ? 'Paste code or ask for a snippet…' : 'Describe the task — or just say hi…';
+  };
+  barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(); $('stInput').focus(); }));
+  sway();
+  addEventListener('resize', sway);
+
   const root = $('studio');
   let lastFocus = null;
   function open() {

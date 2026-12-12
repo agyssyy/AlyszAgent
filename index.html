@@ -16,7 +16,7 @@
 <body>
 
 
-<div class="bg" aria-hidden="true"><div class="bg-grid"></div><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<div class="bg" aria-hidden="true"><div class="bg-grid"></div></div>
 
 <header class="nav" id="nav">
   <div class="nav-inner">
@@ -167,6 +167,12 @@
   </section>
 </main>
 
+<nav class="dock" id="dock" aria-label="Quick actions">
+  <span class="dock-ind" aria-hidden="true"></span>
+  <button class="dock-btn is-on" type="button" data-dock="chat" aria-pressed="true">Chat</button>
+  <button class="dock-btn" type="button" data-dock="code" aria-pressed="false">Code</button>
+</nav>
+
 <footer class="footer">
   <div class="footer-inner">
     <p><span class="brand-inline">AlyszAgent</span> — for people who'd rather review code than write boilerplate.</p>
@@ -184,8 +190,6 @@
     <span class="st-pill">studio</span>
     <a class="st-upgrade" href="/payment.html">Upgrade →</a>
     <div class="st-account">
-      <span><b>Axel</b> · Free</span>
-      <div class="st-avatar" title="Signed in as Axel">A</div>
       <button class="btn btn-ghost btn-sm" data-studio-close type="button">Back to site</button>
     </div>
   </div>
@@ -207,6 +211,11 @@
           </div>
         </div>
         <div class="st-msgs" id="stMsgs" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <div class="st-bar" id="stBar" role="tablist" aria-label="Mode">
+          <span class="st-bar-ind" aria-hidden="true"></span>
+          <button class="st-bar-btn is-on" type="button" role="tab" data-mode="chat" aria-selected="true">Chat</button>
+          <button class="st-bar-btn" type="button" role="tab" data-mode="code" aria-selected="false">Code</button>
+        </div>
         <form class="st-composer" id="stForm">
           <textarea id="stInput" rows="1" placeholder="Describe the task — or just say hi…" aria-label="Message" autocomplete="off"></textarea>
           <button class="btn btn-primary btn-sm" id="stSend" type="submit">Send</button>

@@ -306,6 +306,28 @@ document.querySelectorAll('a[href^="#"]:not(#docsLink):not([data-studio])').forE
   });
 });
 
+/* dock: Chat / Code switch */
+const dock = $('dock');
+if (dock) {
+  const ind = dock.querySelector('.dock-ind');
+  const btns = [...dock.querySelectorAll('.dock-btn')];
+  const select = name => {
+    const b = btns.find(x => x.dataset.dock === name) || btns[0];
+    btns.forEach(x => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    ind.style.width = b.offsetWidth + 'px';
+    ind.style.transform = `translateX(${b.offsetLeft - btns[0].offsetLeft}px)`;
+  };
+  btns.forEach(b => b.addEventListener('click', () => {
+    select(b.dataset.dock);
+    if (b.dataset.dock === 'code') openDocs();
+    else { if (!docs.hidden) closeDocs(); const s = document.querySelector('[data-studio]'); if (s) s.click(); }
+  }));
+  select('chat');
+  addEventListener('resize', () => select(dock.querySelector('.dock-btn.is-on')?.dataset.dock || 'chat'));
+  [$('docsClose'), backdrop].forEach(el => el && el.addEventListener('click', () => select('chat')));
+  addEventListener('keydown', e => { if (e.key === 'Escape') select('chat'); });
+}
+
 /* gsap entrance for the window only (cards use their own reveal) */
 if (window.gsap && !reduceMotion) {
   gsap.from('.macos', { opacity: 0, y: 50, rotateX: 7, transformOrigin: '50% 100%', duration: 1, ease: 'power3.out', delay: .15 });
