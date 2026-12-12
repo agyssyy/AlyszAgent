@@ -965,7 +965,12 @@
   paintQuota();
 
   /* --- wired ------------------------------------------------------------- */
-  $('stForm').addEventListener('submit', e => { e.preventDefault(); send(); });
+  const dismissBuild = () => {
+    const el = $('stBuild');
+    if (el && !el.hidden) { clearTimeout(buildT); el.hidden = true; el.classList.remove('is-out'); }
+  };
+  ['pointerdown', 'keydown', 'focus'].forEach(ev => $('stInput').addEventListener(ev, dismissBuild));
+  $('stForm').addEventListener('submit', e => { e.preventDefault(); dismissBuild(); send(); });
   $('stInput').addEventListener('input', autosize);
   $('stInput').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
@@ -976,7 +981,7 @@
   const bar = $('stBar');
   const barInd = bar.querySelector('.st-bar-ind');
   const barBtns = [...bar.querySelectorAll('.st-bar-btn')];
-  const sway = () => {
+  const sway = (animate) => {
     const b = barBtns.find(x => x.dataset.mode === mode) || barBtns[0];
     barBtns.forEach(x => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-selected', String(x === b)); });
     barInd.style.width = b.offsetWidth + 'px';
@@ -992,9 +997,9 @@
     const eye = document.querySelector('.st-eyebrow'), head = document.querySelector('.st-h2');
     if (eye) eye.textContent = isCode ? 'Workspace' : 'Chat';
     if (head) head.textContent = isCode ? 'Build and preview.' : 'Ask, build, ship.';
-    if (isCode) { wsRefresh(); wsView(cwView); playBuild(); }
+    if (isCode) { wsRefresh(); wsView(cwView); if (animate) playBuild(); }
   };
-  barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(); }));
+  barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(true); }));
   sway();
   addEventListener('resize', sway);
 
