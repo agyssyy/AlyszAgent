@@ -339,38 +339,86 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
   history.replaceState({}, '', location.pathname + location.hash);
 }
 
-/* a dense field of small dots that forms a star behind the hero */
+/* a dense halftone star behind the hero, blinking as a wave from the left */
 (function star() {
-  const host = document.getElementById('heroSpark');
-  if (!host) return;
-  const cx = 60, cy = 60, R = 54, r = 10.4, step = 1.35;
-  const pts = [];
-  for (let i = 0; i < 8; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 4;
-    const rad = i % 2 ? r : R;
-    pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
-  }
-  const inside = (x, y) => {
-    let hit = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [xi, yi] = pts[i], [xj, yj] = pts[j];
-      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+  const cv = document.getElementById('heroSpark');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let dots = [], W = 0, H = 0, raf = 0, visible = true, start = 0;
+
+  function build() {
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width; H = rect.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cx = W / 2, cy = H / 2, R = W * 0.475, r = R * 0.193;
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 4;
+      const rad = i % 2 ? r : R;
+      pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
     }
-    return hit;
-  };
-  let seed = 20261212;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  let dots = '', i = 0;
-  for (let gy = cy - R; gy <= cy + R; gy += step) {
-    for (let gx = cx - R; gx <= cx + R; gx += step) {
-      const x = gx + (rnd() - 0.5) * step * 0.82;
-      const y = gy + (rnd() - 0.5) * step * 0.82;
-      if (!inside(x, y)) continue;
-      const rad = (0.3 + rnd() * 0.26).toFixed(2);
-      dots += '<circle class="t' + (i++ % 8) + '" cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="' + rad + '"/>';
+    const inside = (x, y) => {
+      let hit = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+      }
+      return hit;
+    };
+    let seed = 20261212;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const step = 4.2;
+    dots = [];
+    for (let gy = cy - R; gy <= cy + R; gy += step) {
+      for (let gx = cx - R; gx <= cx + R; gx += step) {
+        const x = gx + (rnd() - 0.5) * step * 0.7;
+        const y = gy + (rnd() - 0.5) * step * 0.7;
+        if (!inside(x, y)) continue;
+        dots.push({ x, y, s: 1.35 + rnd() * 0.8, ph: (x / W) * 0.9 + rnd() * 0.1 });
+      }
+    }
+    paint(performance.now());
+  }
+
+  function paint(now) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#10054D';
+    const cycle = 3000;
+    const t = (now - start) / cycle;
+    for (let i = 0; i < dots.length; i++) {
+      const d = dots[i];
+      const v = reduce ? 0 : (t + d.ph) % 1;
+      if (v >= 0.52) continue;
+      ctx.fillRect(d.x - d.s / 2, d.y - d.s / 2, d.s, d.s);
     }
   }
-  host.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true">' + dots + '</svg>';
+
+  function loop(now) {
+    paint(now);
+    raf = visible ? requestAnimationFrame(loop) : 0;
+  }
+
+  function play() {
+    if (reduce) { paint(0); return; }
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  start = performance.now();
+  build();
+  play();
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => {
+      visible = es[0].isIntersecting;
+      if (visible && !reduce && !raf) raf = requestAnimationFrame(loop);
+    }, { threshold: 0 }).observe(cv);
+  }
+  let rz = 0;
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { build(); play(); }, 160); });
 })();
 
 /* gsap entrance for the window only (cards use their own reveal) */
