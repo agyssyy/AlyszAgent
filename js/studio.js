@@ -86,6 +86,7 @@
     "Start with Plan:, then 3 to 6 numbered lines, each under 12 words.",
     'Then one fenced block per file: the first line inside the block must be a comment with the path, // file: path (use # for Python and shell, -- for SQL), followed by the complete file content.',
     'Use real, runnable code with no placeholders, no ellipses, and no prose between or after the blocks.',
+    'Split a project into the files it needs (html, css, js) instead of cramming everything into one file, unless the user asks for a single file.',
     'If the user only asks a question, answer normally without files.'
   ].join(' ');
 
@@ -183,6 +184,10 @@
     if (!files.length) return { html: renderLite(text), files: [] };
     const lead = files[0].before;
     let html = renderPlan(lead);
+    html += '<div class="cb-bar"><span class="cb-bar-n">' + files.length + (files.length === 1 ? ' file' : ' files') + ' ready</span>' +
+      '<span class="cb-bar-a"><button type="button" data-zip>Download .zip</button>' +
+      (files.some(f => /\.html?$/i.test(f.file)) ? '<button type="button" data-prev>Preview</button>' : '') +
+      '</span></div>';
     html += '<div class="cb-files">';
     files.forEach((f, i) => {
       const name = f.file || ('snippet' + (f.lang ? '.' + f.lang : '.txt'));
@@ -198,6 +203,55 @@
     return { html, files };
   }
 
+  function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function zipFiles(files) {
+    const enc = new TextEncoder();
+    const chunks = [], central = [];
+    let offset = 0;
+    const now = new Date();
+    const time = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+    const date = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    const view = (n, fn) => { const dv = new DataView(new ArrayBuffer(n)); fn(dv); return new Uint8Array(dv.buffer); };
+
+    files.forEach((f, i) => {
+      const name = enc.encode(f.file || ('snippet' + (i + 1) + '.txt'));
+      const data = enc.encode(f.code + '\n');
+      const crc = crc32(data);
+      const local = view(30, dv => {
+        dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
+        dv.setUint16(8, 0, true); dv.setUint16(10, time, true); dv.setUint16(12, date, true);
+        dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+        dv.setUint16(26, name.length, true); dv.setUint16(28, 0, true);
+      });
+      chunks.push(local, name, data);
+      central.push(view(46, dv => {
+        dv.setUint32(0, 0x02014b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 20, true);
+        dv.setUint16(8, 0x0800, true); dv.setUint16(10, 0, true); dv.setUint16(12, time, true);
+        dv.setUint16(14, date, true); dv.setUint32(16, crc, true); dv.setUint32(20, data.length, true);
+        dv.setUint32(24, data.length, true); dv.setUint16(28, name.length, true); dv.setUint16(30, 0, true);
+        dv.setUint16(32, 0, true); dv.setUint16(34, 0, true); dv.setUint16(36, 0, true);
+        dv.setUint32(38, 0, true); dv.setUint32(42, offset, true);
+      }), name);
+      offset += 30 + name.length + data.length;
+    });
+    central.forEach(c => chunks.push(c));
+    const cdSize = central.reduce((n, c) => n + c.length, 0);
+    chunks.push(view(22, dv => {
+      dv.setUint32(0, 0x06054b50, true); dv.setUint16(4, 0, true); dv.setUint16(6, 0, true);
+      dv.setUint16(8, files.length, true); dv.setUint16(10, files.length, true);
+      dv.setUint32(12, cdSize, true); dv.setUint32(16, offset, true); dv.setUint16(20, 0, true);
+    }));
+    return new Blob(chunks, { type: 'application/zip' });
+  }
+
   function mountCode(bubble, text) {
     const out = renderCode(text);
     bubble.innerHTML = out.html;
@@ -209,6 +263,25 @@
         try { await navigator.clipboard.writeText(out.files[+b.dataset.copy].code); b.textContent = 'Copied'; }
         catch (e) { b.textContent = 'Copy failed'; }
         setTimeout(() => { b.textContent = 'Copy'; }, 1400);
+      });
+    });
+    bubble.querySelectorAll('[data-zip]').forEach(b => {
+      b.addEventListener('click', () => {
+        const blob = zipFiles(out.files);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'alyszagent-project.zip';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      });
+    });
+    bubble.querySelectorAll('[data-prev]').forEach(b => {
+      b.addEventListener('click', () => {
+        const page = out.files.find(f => /\.html?$/i.test(f.file)) || out.files.find(f => /html/i.test(f.lang));
+        if (!page) return;
+        const url = URL.createObjectURL(new Blob([page.code], { type: 'text/html' }));
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       });
     });
     bubble.querySelectorAll('[data-dl]').forEach(b => {
