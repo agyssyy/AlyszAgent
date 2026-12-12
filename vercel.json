@@ -1,6 +1,7 @@
 {
   "version": 2,
   "rewrites": [
-    { "source": "/zen/:path*", "destination": "/api/zen?path=:path*" }
+    { "source": "/zen/:path*", "destination": "/api/zen?path=:path*" },
+    { "source": "/api/admin/approve/:plan", "destination": "/api/admin" }
   ]
 }

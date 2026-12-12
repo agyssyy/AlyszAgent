@@ -52,9 +52,11 @@ vercel.json       rewrite: /zen/:path* -> /api/zen?path=:path*
     dedicated mailbox + app password, filtered to receipts only.
   - `GOPAY_IMAP_SSL` (`0` for plain IMAP), `GOPAY_IMAP_FOLDER` (`INBOX`),
     `GOPAY_IMAP_WINDOW_MIN` (90), `GOPAY_IMAP_POLL_SEC` (60) - watcher tuning.
-  - `ADMIN_SECRET` - optional secret to sign manual approval codes (falls back
-    to `ALAGENT_SIGN_SECRET`). Owners redeem a code from the pay page with
-    `?code=<ref>.<plan>.<exp>.<hmac>-<amount>`.
+  - `ADMIN_SECRET` - secret for the owner admin endpoint and approval codes.
+    `POST /api/admin/approve/:plan` with header `X-Admin-Key: <ADMIN_SECRET>`
+    and optional body `{ "ref": "AG-..." }` returns a signed code
+    (`ref.plan.exp.hmac-amount`); the buyer redeems it on the pay page with
+    `?code=...`. Without `ADMIN_SECRET` the endpoint always returns 401.
   - `MIDTRANS_SERVER_KEY` - Midtrans server key; when set, checkout uses
     Midtrans Snap (sandbox or production)
   - `MIDTRANS_CLIENT_KEY` - optional Midtrans client key (public)
