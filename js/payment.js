@@ -108,6 +108,12 @@
   }
   window.checkout = checkout;
 
+  function step(n, label, done) {
+    return '<div class="step' + (done ? ' done' : '') + '">' +
+      '<span class="dot">' + (done ? '✓' : n) + '</span>' +
+      '<span>' + label + '</span></div>';
+  }
+
   // Manual GoPay QR: show the owner's QRIS, the exact amount to send, and an
   // approval-code box. The page keeps polling so Pro can appear on its own
   // once the receipt is matched (IMAP watcher) or the code is redeemed.
@@ -116,7 +122,14 @@
     var how = d.qris
       ? 'Scan this QR with GoPay'
       : 'Send GoPay to <b>' + (d.number || d.payee || 'the seller') + '</b>';
+    // Reusable status layout: a step-by-step checklist whose items flip to
+    // done as each part completes (redirect, payment, approval).
     showOk(
+      '<div class="steps">' +
+      step(1, 'Open the payment page', true) +
+      step(2, 'Pay the exact amount to the QR / GoPay number', true) +
+      step(3, 'Approval (automatic from receipt email, or code below)', false) +
+      '</div>' +
       how + ' and send exactly <b>' + rupiah(d.amount) + '</b> (the exact amount identifies your invoice).<br>' +
       (d.qris ? '<div style="margin:12px auto;text-align:center">' + qrSvg(d.qris) + '</div>' : '') +
       'Payee: <b>' + (d.payee || 'AlyszAgent') + '</b>' +

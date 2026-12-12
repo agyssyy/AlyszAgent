@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin — AlyszAgent</title>
+<style>
+  :root{
+    --white:#FFFFFF; --wash:#F6F6FB;
+    --ink:#10054D; --muted:#787A91; --text:#161636; --text-dim:#5A5C74;
+    --line:rgba(16,5,77,.10); --line-strong:rgba(16,5,77,.18);
+    --green:#1F8A5B; --red:#C8433F;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+    --sans:'Inter',-apple-system,'Segoe UI',sans-serif;
+    --display:'Space Grotesk',var(--sans);
+    --radius:18px;
+    --shadow-sm:0 1px 2px rgba(16,5,77,.05),0 6px 20px rgba(16,5,77,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--white);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+  .bg{position:fixed;inset:0;z-index:-1;background:
+    radial-gradient(1000px 620px at 12% -12%, #EDEBFB 0%, transparent 62%),
+    radial-gradient(900px 600px at 92% 4%, #F3F1FC 0%, transparent 58%),
+    var(--white)}
+  header{max-width:1200px;margin:0 auto;padding:22px 28px;display:flex;align-items:center;justify-content:space-between;width:100%}
+  .brand{display:flex;align-items:center;gap:11px;font:600 18px var(--display);letter-spacing:-.03em;color:var(--ink)}
+  .back{font-size:13.5px;color:var(--text-dim);text-decoration:none}
+  .back:hover{color:var(--ink)}
+  .main{flex:1;max-width:640px;margin:0 auto;padding:48px 24px 70px;width:100%}
+  .kicker{display:block;font:500 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  h1{font:600 clamp(28px,4vw,40px)/1.1 var(--display);letter-spacing:-.04em;color:var(--ink)}
+  .sub{margin:12px 0 32px;font-size:15px;line-height:1.65;color:var(--text-dim)}
+  .panel{border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow-sm);padding:28px;display:flex;flex-direction:column;gap:18px}
+  label{display:flex;flex-direction:column;gap:7px;font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  input,select{font:14px var(--sans);color:var(--text);background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:12px 14px;outline:none;transition:border-color .2s,background .2s}
+  input:focus,select:focus{border-color:var(--ink);background:#fff}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:12px;border:1px solid transparent;font:600 14px var(--sans);cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s;background:var(--ink);color:#EEEEEE;box-shadow:0 6px 18px rgba(16,5,77,.18)}
+  .cta:hover{transform:translateY(-2px)}
+  .cta:disabled{opacity:.6;cursor:not-allowed;transform:none}
+  .msg{display:none;padding:14px 18px;border-radius:12px;font-size:13px;line-height:1.6;word-break:break-all}
+  .msg.show{display:block}
+  .msg.ok{background:rgba(31,138,91,.08);border:1px solid rgba(31,138,91,.28);color:var(--green)}
+  .msg.err{background:rgba(200,67,63,.08);border:1px solid rgba(200,67,63,.28);color:var(--red)}
+  .msg code{font:12px var(--mono);background:rgba(16,5,77,.06);padding:2px 6px;border-radius:5px;color:var(--ink);user-select:all}
+  .code-box{font:13px var(--mono);background:var(--wash);border:1px dashed var(--line-strong);border-radius:10px;padding:14px;word-break:break-all;color:var(--ink)}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.6}
+  footer{text-align:center;padding:26px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<header>
+  <a class="brand" href="/">
+    <svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" fill="none"><rect width="34" height="34" rx="10" fill="#10054D"/><path d="M10 22.5 17 10l7 12.5H10Z" fill="#EEEEEE"/></svg>
+    AlyszAgent
+  </a>
+  <a class="back" href="/">← Back to site</a>
+</header>
+
+<main class="main">
+  <span class="kicker">Owner tools</span>
+  <h1>Approve a manual payment</h1>
+  <p class="sub">Mint a signed approval code after you see the GoPay transfer. The buyer redeems it on the payment page and Pro activates.</p>
+
+  <div class="panel">
+    <label>Admin key
+      <input id="admin-key" type="password" placeholder="ADMIN_SECRET" autocomplete="off"/>
+    </label>
+    <div class="row">
+      <label>Plan
+        <select id="plan">
+          <option value="pro">Pro</option>
+          <option value="max">Max</option>
+        </select>
+      </label>
+      <label>Invoice ref (optional)
+        <input id="ref" type="text" placeholder="AG-pro-..."/>
+      </label>
+    </div>
+    <button class="cta" id="mint">Generate approval code</button>
+    <div class="msg" id="msg"></div>
+    <div class="code-box" id="code-box" hidden></div>
+    <p class="hint">The key stays in this browser tab only (sessionStorage). Leave the ref empty to mint a standalone code for a new buyer.</p>
+  </div>
+</main>
+
+<footer>AlyszAgent Gateway · owner admin</footer>
+<script src="js/admin.js"></script>
+</body>
+</html>

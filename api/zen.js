@@ -87,7 +87,7 @@ async function handler(req, res) {
       res.setHeader('Content-Type', 'application/json');
       res.status(402).send(JSON.stringify({
         type: 'quota_exceeded',
-        message: 'Kuota gratis hari ini habis. Upgrade ke Pro buat akses tanpa batas.',
+        message: 'Free quota for today is used up. Upgrade to Pro for unlimited access.',
         quota: check.quota,
         limit: check.limit
       }));
@@ -104,7 +104,7 @@ async function handler(req, res) {
         res.setHeader('Content-Type', 'application/json');
         res.status(403).send(JSON.stringify({
           type: 'model_locked',
-          message: 'Model ini khusus Pro. Di free tier pilih Beam 1.0 atau MiniMax 3.1 Flash, atau upgrade ke Pro.',
+          message: 'This model is Pro-only. On the free tier pick Beam 1.0 or MiniMax 3.1 Flash, or upgrade to Pro.',
           model: asked,
           free_models: Array.from(FREE_MODELS)
         }));

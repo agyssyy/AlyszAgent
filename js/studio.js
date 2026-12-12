@@ -42,7 +42,7 @@
     .catch(() => {});
 
   /* --- request shape ------------------------------------------------------ */
-  const SYSTEM = `Kamu adalah Alagent, asisten AI yang santai, hangat, dan gaul. Jawab dengan bahasa sehari-hari yang natural dan manusiawi, ramah, kadang lucu, tanpa kaku. Kalau pengguna bicara Indonesia, jawab Indonesia yang santai; kalau bahasa lain, ikuti bahasa mereka dengan gaya yang tetap natural. Tetap teliti dan membantu, tapi jangan formal kaku dan jangan pakai frasa AI yang kaku kayak "tentu, saya akan membantu". Jangan berpura-pura jadi sesuatu yang bukan dirimu. Boleh singkat tapi tetap informatif.`;
+  const SYSTEM = `You are AlyszAgent, a relaxed, warm and friendly AI assistant. Answer in natural everyday language, like a helpful human: friendly, occasionally funny, never stiff. If the user writes in Indonesian, answer in casual Indonesian; if they write another language, follow their language while keeping the same natural tone. Stay accurate and helpful, but avoid formal stiffness and generic AI phrases like "Certainly, I will help you with that". Never pretend to be something you are not. Short is fine as long as it stays informative.`;
   function zenHeaders() {
     return {
       'Content-Type': 'application/json',
@@ -339,7 +339,7 @@
   });
 
   syncModelLabel();
-  addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>Alagent</b> gateway. Pick a model with the button above the chat.`;
+  addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>Alagent Gateway</b>. Pick a model with the button above the chat.`;
   addMsg('bot').bubble.innerHTML = `Say hi, ask for code, or ask for a plan.`;
 
   if (location.hash === '#studio') open();

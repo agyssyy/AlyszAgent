@@ -63,11 +63,16 @@
   .cta-ghost{border-color:var(--line-strong);color:var(--ink);background:rgba(255,255,255,.6)}
   .cta-ghost:hover{border-color:rgba(16,5,77,.36);background:#fff;box-shadow:var(--shadow-sm)}
   .msg-wrap{max-width:620px;margin:30px auto 0;width:100%}
+.owner-foot a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
   .err{display:none;background:rgba(200,67,63,.08);border:1px solid rgba(200,67,63,.28);color:var(--red);padding:14px 18px;border-radius:12px;font-size:13px;line-height:1.6;text-align:center}
   .ok{display:none;background:rgba(31,138,91,.08);border:1px solid rgba(31,138,91,.28);color:var(--green);padding:14px 18px;border-radius:12px;font-size:13px;line-height:1.7;text-align:center;word-break:break-word}
   .err.show,.ok.show{display:block}
   .ok code,.err code{font:12px var(--mono);background:rgba(16,5,77,.06);padding:1px 6px;border-radius:5px;color:var(--ink)}
   .ok a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ok .steps{position:relative;margin:6px 0 18px;padding:14px 16px 14px 14px;border-radius:12px;background:rgba(255,255,255,.75);display:flex;flex-direction:column;gap:12px}
+.ok .step{display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--text-dim);line-height:1.4;transition:color .3s}
+.ok .step .dot{width:24px;height:24px;flex:none;border-radius:50%;background:rgba(16,5,77,.08);color:var(--ink);display:grid;place-items:center;font:600 11px var(--mono)}
+.ok .step.done{color:var(--gold, #9A6B12)}
   .sim{display:block;margin:14px auto 0;background:var(--ink);color:#EEEEEE;border:0;border-radius:10px;padding:10px 18px;font:600 13px var(--sans);cursor:pointer}
   footer{max-width:1200px;margin:0 auto;padding:30px 28px;width:100%;font:12px var(--mono);color:var(--muted);display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
   @media (max-width:900px){.plans{grid-template-columns:1fr;gap:16px}}
@@ -139,7 +144,7 @@
   </div>
 </div>
 
-<footer>Paid via QRIS · AlyszAgent Gateway · active 30 days from payment</footer>
+<footer class="owner-foot">Paid via GoPay · AlyszAgent Gateway · active 30 days from payment <a href="/admin.html">owner tools</a></footer>
 
 <script src="js/qrcode.js"></script>
 <script src="js/payment.js"></script>
