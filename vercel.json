@@ -13,5 +13,10 @@
       "source": "/claim",
       "destination": "/api/claim"
     }
-  ]
+  ],
+  "functions": {
+    "api/zen.js": {
+      "maxDuration": 60
+    }
+  }
 }

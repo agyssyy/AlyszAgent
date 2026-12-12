@@ -102,7 +102,7 @@
         model: state.model,
         stream: true,
         messages: full,
-        max_tokens: 1200,
+        max_tokens: mode === 'code' ? 3000 : 1200,
         temperature: 0.7,
         top_p: 0.95,
         frequency_penalty: 0.3,
@@ -249,7 +249,7 @@
   /* --- code mode rendering: plan panel + file cards ---------------------- */
   function splitBlocks(text) {
     const files = [];
-    const re = /```([^\n`]*)\n([\s\S]*?)```/g;
+    const re = /```([^\n`]*)\n([\s\S]*?)(?:```|$)/g;
     let m, last = 0, trailer = '';
     while ((m = re.exec(text))) {
       const before = text.slice(last, m.index);
@@ -258,13 +258,24 @@
       let body = m[2];
       let file = info.slice(1).find(x => /[.\/]/.test(x) && !/^\d/.test(x)) || '';
       const first = body.split('\n', 1)[0] || '';
-      const fm = /^\s*(?:\/\/|#|--|<!--)\s*file:\s*(.+?)\s*(?:-->)?\s*$/.exec(first);
+      const fm = /^\s*(?:\/\/|#|--|<!--)\s*(?:file:\s*)?([\w./@+-]+\.[A-Za-z0-9]{1,8})(?:\s*-->)?\s*$/.exec(first);
       if (fm) { file = fm[1]; body = body.slice(first.length + 1); }
       files.push({ before, lang, file, code: body.replace(/[\s\n]+$/, '') });
       last = re.lastIndex;
     }
     trailer = text.slice(last);
     return { files: nameFiles(files), trailer };
+  }
+
+  function parseProject(text) {
+    const out = splitBlocks(text);
+    if (out.files.length) return out;
+    const t = String(text || '');
+    const at = t.search(/<!doctype html/i) >= 0 ? t.search(/<!doctype html/i) : t.search(/<html[\s>]/i);
+    if (at >= 0) {
+      return { files: [{ before: t.slice(0, at), lang: 'html', file: 'index.html', code: t.slice(at).trim() }], trailer: '' };
+    }
+    return out;
   }
 
   function renderPlan(lead) {
@@ -284,7 +295,7 @@
   }
 
   function renderCode(text) {
-    const { files, trailer } = splitBlocks(text);
+    const { files, trailer } = parseProject(text);
     if (!files.length) return { html: renderLite(text), files: [] };
     const lead = files[0].before;
     let html = renderPlan(lead);
@@ -516,6 +527,7 @@
     if (prevTab) { prevTab.disabled = !hasPage; prevTab.title = hasPage ? '' : 'No website file yet'; }
     const main = document.querySelector('.cw-main');
     if (main) main.classList.toggle('is-prev', v === 'prev');
+    if (v === 'prev') { const ed = $('cwEdit'); if (ed && document.activeElement === ed) ed.blur(); }
     $('cwPrevPane').hidden = v !== 'prev';
     if (v === 'prev') {
       const html = composePreview(wsList());
@@ -608,6 +620,7 @@
     const v = wsFiles.get(file);
     if (!v) return;
     wsActive = file;
+    $('cwEdit').readOnly = false;
     $('cwEdit').value = v.code;
     edPaint();
     wsPathLabel(); wsTree();
@@ -616,13 +629,14 @@
 
   function wsRefresh() {
     wsTree();
+    $('cwEdit').readOnly = !(wsActive && wsFiles.has(wsActive));
     if (wsActive && wsFiles.has(wsActive)) { $('cwEdit').value = wsFiles.get(wsActive).code; edPaint(); }
     wsPathLabel();
     $('cwPrev').hidden = !pageOf(wsList());
   }
 
   function wsIngest(text) {
-    const { files } = splitBlocks(text);
+    const { files } = parseProject(text);
     if (!files.length) { wsNote(text); return 0; }
     files.forEach(f => wsFiles.set(f.file, { code: f.code, lang: f.lang }));
     wsNote(files[0].before);
@@ -880,8 +894,13 @@
       const trimmed = text.trim();
       if (codeMode && trimmed) { mountCode(node.bubble, trimmed); wsIngest(trimmed); }
       else {
-        node.bubble.innerHTML = renderLite(trimmed || '(empty stream)');
-        if (trimmed && wsIngest(trimmed) && mode !== 'code') { mode = 'code'; sway(false); }
+        const got = trimmed ? wsIngest(trimmed) : 0;
+        if (got) {
+          mountCode(node.bubble, trimmed);
+          if (mode !== 'code') { mode = 'code'; sway(false); }
+        } else {
+          node.bubble.innerHTML = renderLite(trimmed || '(empty stream)');
+        }
       }
       statusKind = 'ok';
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
