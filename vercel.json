@@ -16,7 +16,7 @@
   ],
   "functions": {
     "api/zen.js": {
-      "maxDuration": 60
+      "maxDuration": 300
     }
   }
 }
