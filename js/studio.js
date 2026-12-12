@@ -441,14 +441,14 @@
     const el = $('stBuild');
     if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const now = Date.now();
-    if (now - buildAt < 1600) return;
+    if (now - buildAt < 2800) return;
     buildAt = now;
     el.hidden = false; el.classList.remove('is-out');
     clearTimeout(buildT);
     buildT = setTimeout(() => {
       el.classList.add('is-out');
       setTimeout(() => { el.hidden = true; el.classList.remove('is-out'); }, 300);
-    }, 950);
+    }, 1700);
   }
 
   let cwView = 'code';
