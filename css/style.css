@@ -706,3 +706,11 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
 .cb-file pre code{white-space:pre}
 .cb-after{margin-top:8px;font-size:12.5px;color:var(--text-dim)}
 @media (max-width:520px){.cb-plan,.cb-file{font-size:12px}.cb-file pre{font-size:11px}}
+
+/* landing notice for an expired share link */
+.claim-note{max-width:var(--maxw);margin:92px auto 0;padding:14px 18px;display:flex;gap:14px;align-items:flex-start;border:1px solid rgba(154,107,18,.35);background:#FFF9EC;border-radius:12px}
+.claim-note p{flex:1;font-size:13px;line-height:1.6;color:var(--text)}
+.claim-note b{color:var(--ink)}
+.claim-note button{border:0;background:transparent;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:0 2px}
+.claim-note button:hover{color:var(--ink)}
+@media (max-width:760px){.claim-note{margin:82px 20px 0}}

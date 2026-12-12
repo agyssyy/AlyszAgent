@@ -328,6 +328,17 @@ if (dock) {
   addEventListener('keydown', e => { if (e.key === 'Escape') select('chat'); });
 }
 
+/* share link feedback */
+if (new URLSearchParams(location.search).get('claim') === 'expired') {
+  const note = document.createElement('div');
+  note.className = 'claim-note';
+  note.innerHTML = '<p><b>That share link has expired.</b> On the device that paid, open Studio, tap \u201cOther device\u201d and scan a fresh QR. Links last 30 minutes.</p>' +
+    '<button type="button" aria-label="Dismiss">&times;</button>';
+  note.querySelector('button').addEventListener('click', () => note.remove());
+  document.querySelector('main').prepend(note);
+  history.replaceState({}, '', location.pathname + location.hash);
+}
+
 /* gsap entrance for the window only (cards use their own reveal) */
 if (window.gsap && !reduceMotion) {
   gsap.from('.macos', { opacity: 0, y: 50, rotateX: 7, transformOrigin: '50% 100%', duration: 1, ease: 'power3.out', delay: .15 });

@@ -1,6 +1,6 @@
 // POST /api/share — turn the caller's paid plan into a short-lived link that
 // can be opened (or scanned as a QR) on another device to unlock the same plan
-// there. Nothing is stored: the link is a signed grant with a 15 minute life.
+// there. Nothing is stored: the link is a signed grant with a 30 minute life.
 const { unpack, signToken, PLANS, planDays } = require('./lib');
 
 function siteOrigin(req) {
@@ -23,12 +23,12 @@ module.exports = async function (req, res) {
   const grantExp = Number(p.exp) > Date.now() ? Number(p.exp) : Date.now() + planDays(plan) * 86400000;
   const token = signToken({
     t: 'share', plan, exp: grantExp, ref: p.ref || null,
-    until: Date.now() + 15 * 60000
+    until: Date.now() + 30 * 60000
   });
 
   res.status(200).json({
     url: siteOrigin(req) + '/claim?t=' + encodeURIComponent(token),
     plan,
-    expires_in: 900
+    expires_in: 1800
   });
 };

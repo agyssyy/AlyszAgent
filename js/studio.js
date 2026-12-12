@@ -616,7 +616,7 @@
         if (!r.ok || !d.url) throw new Error(d.error || 'share_failed');
         $('stQrImg').innerHTML = qrSvg(d.url);
         $('stQrLink').value = d.url;
-        $('stQrNote').textContent = 'Valid for 15 minutes. Redeeming it on another device unlocks the same plan there.';
+        $('stQrNote').textContent = 'Valid for 30 minutes. Scan it on the other device to unlock the same plan there, with the same end date.';
         qrBox.hidden = false;
       } catch (e) {
         toast(e.message === 'not_pro' ? 'Only a paid plan can be shared.' : 'Could not create a link. Try again.');

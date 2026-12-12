@@ -9,9 +9,6 @@
   if (ref) showInvoice(ref, reference, planParam);
   else pollStatus();
 
-  if (params.get('claim') === 'expired') {
-    showErr('That share link has expired. On the paid device, open Studio and create a fresh QR under "Other device".');
-  }
 
   // Billing period switch. Yearly reuses the same plan with a longer
   // duration, priced at 10 months.

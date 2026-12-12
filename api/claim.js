@@ -7,7 +7,7 @@ module.exports = async function (req, res) {
   const url = new URL(req.url || '/', 'http://localhost');
   const tok = readToken(url.searchParams.get('t') || '');
 
-  const bad = () => { res.statusCode = 302; res.setHeader('Location', '/payment.html?claim=expired'); res.end(); };
+  const bad = () => { res.statusCode = 302; res.setHeader('Location', '/?claim=expired'); res.end(); };
   if (!tok || tok.t !== 'share' || !PLANS.includes(tok.plan)) return bad();
   if (Number(tok.until) < Date.now()) return bad();
 
