@@ -61,7 +61,16 @@
     .catch(() => {});
 
   /* --- request shape ------------------------------------------------------ */
-  const SYSTEM = `You are AlyszAgent, a relaxed, warm and friendly AI assistant. Answer in natural everyday language, like a helpful human: friendly, occasionally funny, never stiff. If the user writes in Indonesian, answer in casual Indonesian; if they write another language, follow their language while keeping the same natural tone. Stay accurate and helpful, but avoid formal stiffness and generic AI phrases like "Certainly, I will help you with that". Never pretend to be something you are not. Short is fine as long as it stays informative.`;
+  const SYSTEM = [
+    'You are AlyszAgent, a warm, relaxed and helpful assistant.',
+    'Match the language of the user: Indonesian in, casual Indonesian out; other languages likewise.',
+    'Be honest. Never invent features, prices, limits or abilities. If you do not know, say so plainly.',
+    'Reply in plain text. Short answers: at most 5 sentences unless the user asks for code or a step-by-step.',
+    'Never repeat yourself. Do not restate the question, do not restate your previous sentence, do not pad with filler.',
+    'If you notice you are about to repeat a phrase or a list, stop and finish the thought instead.',
+    'No markdown headings, no emoji spam, no roleplay about being something you are not, no fake logs or fake tool output.',
+    'When you show code, put it in one fenced block, correct and runnable, with no invented APIs.'
+  ].join(' ');
   function zenHeaders() {
     return {
       'Content-Type': 'application/json',
@@ -70,11 +79,21 @@
     };
   }
   function prepareZen(messages) {
-    const full = [{ role: 'system', content: SYSTEM }].concat(messages.slice());
+    const recent = messages.slice(-16);
+    const full = [{ role: 'system', content: SYSTEM }].concat(recent);
     return {
       url: PROVIDER.baseUrl + '/zen/v1/chat/completions',
       headers: zenHeaders(),
-      payload: { model: state.model, stream: true, messages: full }
+      payload: {
+        model: state.model,
+        stream: true,
+        messages: full,
+        max_tokens: 1200,
+        temperature: 0.7,
+        top_p: 0.95,
+        frequency_penalty: 0.3,
+        presence_penalty: 0.15
+      }
     };
   }
 
@@ -125,7 +144,7 @@
     ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 180000);
 
-    let text = '';
+    let text = '', looped = false, lastCheck = 0;
     try {
       const live = prepareZen(convo);
       const bodyText = JSON.stringify(live.payload);
@@ -209,6 +228,10 @@
             text += d.content;
             node.bubble.textContent = text;
             msgs.scrollTop = msgs.scrollHeight;
+            if (text.length > 400 && text.length - lastCheck > 80) {
+              lastCheck = text.length;
+              if (loopTail(text)) { looped = true; ctrl.abort(); break; }
+            }
           }
         }
       }
@@ -216,7 +239,9 @@
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
       if (e.name === 'AbortError') {
-        node.bubble.innerHTML = renderLite(text.trim()) + '<p style="font-size:12px;color:var(--muted)">stopped.</p>';
+        node.bubble.innerHTML = renderLite(text.trim()) +
+          (looped ? '<p class="st-note">Stopped early — the reply started repeating itself.</p>'
+                  : '<p style="font-size:12px;color:var(--muted)">stopped.</p>');
         if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
       } else if (e instanceof TypeError || /fetch|load failed|network|blocked|refused/i.test(e.message || '')) {
         node.bubble.innerHTML = `<p><b>Request blocked by the browser.</b></p><p>The gateway answers without CORS headers, so a standalone file cannot read the reply. This build must be served with its relay, or the provider must change.</p>`;
@@ -228,6 +253,22 @@
     } finally {
       clearTimeout(timer); ctrl = null; busy = false; $('stSend').textContent = 'Send'; input.focus();
     }
+  }
+
+  // Repetition guard: catch a phrase that keeps looping while it streams.
+  function loopTail(t) {
+    const s = t.slice(-400), n = s.length;
+    for (let p = 15; p <= 100; p++) {
+      if (n < p * 4) continue;
+      const tail = s.slice(n - p);
+      if (!/[\p{L}\p{N}]/u.test(tail)) continue;
+      let k = n - p, hits = 1;
+      while (k - p >= 0 && s.slice(k - p, k) === tail) {
+        hits++; k -= p;
+        if (hits >= 4) return true;
+      }
+    }
+    return false;
   }
 
   function autosize() {

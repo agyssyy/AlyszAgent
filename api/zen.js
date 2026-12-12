@@ -49,6 +49,23 @@ function consumeQuota(req, res) {
   return { ok: true, pro: false, quota: limit - q.used, limit };
 }
 
+// Keep replies focused: cap length and stop degenerate sampling. Provided
+// values from the client win; these only fill the gaps.
+function shapeBody(raw) {
+  let j;
+  try {
+    const text = Buffer.isBuffer(raw) ? raw.toString('utf8') : String(raw || '');
+    j = JSON.parse(text);
+  } catch (e) { return raw; }
+  if (!j || typeof j !== 'object') return raw;
+  if (!Number.isFinite(j.max_tokens) || j.max_tokens > 1600) j.max_tokens = 1600;
+  if (j.temperature == null) j.temperature = 0.7;
+  if (j.top_p == null) j.top_p = 0.95;
+  if (j.frequency_penalty == null) j.frequency_penalty = 0.3;
+  if (j.presence_penalty == null) j.presence_penalty = 0.15;
+  return JSON.stringify(j);
+}
+
 async function readBody(req) {
   // Vercel may hand the body over pre-parsed (object) or raw (Buffer/string).
   if (req.body != null && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
@@ -81,7 +98,14 @@ async function handler(req, res) {
 
   // Read the body once here so the plan gate can inspect it and the upstream
   // call can forward the exact same bytes.
-  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req);
+  let body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req);
+  const rawBody = body;
+  let shaped = false;
+  if (req.method === 'POST' && /chat\/completions/.test(path)) {
+    const next = shapeBody(body);
+    shaped = next !== body;
+    body = next;
+  }
 
   // Only enforce quota on chat/completions (not /models).
   if (path.includes('chat/completions') || path.includes('chat%2Fcompletions')) {
@@ -148,6 +172,11 @@ async function handler(req, res) {
   let upstream;
   try {
     upstream = await fetch(upstreamUrl, { method: req.method, headers, body });
+    // A gateway that rejects the extra sampling fields gets one clean retry,
+    // so shaping can never break a model that is stricter than OpenAI.
+    if (shaped && upstream.status === 400) {
+      upstream = await fetch(upstreamUrl, { method: req.method, headers, body: rawBody });
+    }
   } catch (err) {
     res.setHeader('Content-Type', 'application/json');
     res.status(502).send(JSON.stringify({ type: 'error', message: 'AlyszAgent gateway unreachable' }));
