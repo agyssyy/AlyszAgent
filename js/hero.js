@@ -343,7 +343,7 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
 (function star() {
   const host = document.getElementById('heroSpark');
   if (!host) return;
-  const cx = 30, cy = 30, R = 27, r = 5.2;
+  const cx = 60, cy = 60, R = 54, r = 10.4;
   const pts = [];
   for (let i = 0; i < 8; i++) {
     const a = -Math.PI / 2 + i * Math.PI / 4;
@@ -361,17 +361,17 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
   let seed = 20261212;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   let dots = '', n = 0, guard = 0;
-  while (n < 54 && guard++ < 6000) {
+  while (n < 120 && guard++ < 14000) {
     const x = cx + (rnd() * 2 - 1) * R, y = cy + (rnd() * 2 - 1) * R;
     if (!inside(x, y)) continue;
-    const rad = (0.62 + rnd() * 1.25).toFixed(2);
+    const rad = (0.55 + rnd() * 1.1).toFixed(2);
     const delay = (rnd() * 3.2).toFixed(2);
     const dur = (2.1 + rnd() * 1.6).toFixed(2);
     dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rad +
       '" style="animation-delay:' + delay + 's;animation-duration:' + dur + 's"/>';
     n++;
   }
-  host.innerHTML = '<svg viewBox="0 0 60 60" aria-hidden="true">' + dots + '</svg>';
+  host.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true">' + dots + '</svg>';
 })();
 
 /* gsap entrance for the window only (cards use their own reveal) */

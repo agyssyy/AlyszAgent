@@ -831,10 +831,16 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
   .st-ws{animation:none}
 }
 
-/* scattered-dot star beside the hero headline */
-.spark{display:inline-block;width:1em;height:1em;margin-left:.16em;vertical-align:-.12em}
+/* scattered-dot star, a background layer behind the hero text */
+.hero{overflow:clip}
+.hero > *:not(.hero-spark){position:relative;z-index:1}
+.hero-spark{position:absolute;z-index:0;top:64px;right:1%;width:min(38vw,430px);aspect-ratio:1;pointer-events:none;opacity:.32}
+.hero-spark .spark{display:block;width:100%;height:100%}
 .spark svg{display:block;width:100%;height:100%;overflow:visible}
 .spark circle{fill:#10054D;animation:sparkTwinkle 3s ease-in-out infinite}
+@media (max-width:760px){
+  .hero-spark{top:40px;right:-64px;width:280px;opacity:.22}
+}
 @keyframes sparkTwinkle{
   0%,100%{fill:#10054D;opacity:1}
   38%{fill:#FFFFFF;opacity:.45}
