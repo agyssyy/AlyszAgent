@@ -224,6 +224,13 @@
   function inferName(before, lang) {
     const tail = String(before || '').slice(-180);
     const names = tail.match(/([A-Za-z0-9_][\w./-]{0,80}\.[A-Za-z0-9]{1,8})\b/g) || [];
+    const want = extOf(lang);
+    // Prefer a name whose extension matches the block's language, so a
+    // plan listing "index.html, style.css" never names the HTML style.css.
+    for (let i = names.length - 1; i >= 0; i--) {
+      const cand = names[i].replace(/^[`*_]+/, '');
+      if (cand.split('.').pop().toLowerCase() === want) return cand;
+    }
     for (let i = names.length - 1; i >= 0; i--) {
       const cand = names[i].replace(/^[`*_]+/, '');
       if (EXT_SET.has(cand.split('.').pop().toLowerCase())) return cand;
@@ -236,7 +243,8 @@
       const ext = extOf(f.lang);
       let raw = f.file || inferName(f.before, f.lang);
       let name = raw ? cleanPath(raw, ext) : baseFor(ext);
-      if (!raw && used.has(name)) {
+      if (used.has(name)) name = baseFor(ext);
+      if (used.has(name)) {
         const m = name.match(/^(.*?)(\.[^.]*)$/);
         const stem = m ? m[1] : name;
         const tail = m ? m[2] : '';
@@ -272,9 +280,47 @@
     return { files: nameFiles(files), trailer };
   }
 
+  // A single HTML reply with inline <style>/<script> is still a project:
+  // pull those blocks out into real style.css / script.js files.
+  function explodeHtml(files) {
+    const html = files.find(f => /\.html?$/i.test(f.file));
+    if (!html) return files;
+    const hasCss = files.some(f => /\.css$/i.test(f.file));
+    const hasJs = files.some(f => /\.(?:m?js|jsx)$/i.test(f.file));
+    let css = '', js = '';
+    if (!hasCss) {
+      html.code = html.code.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (m, body) => { css += body.trim() + '\n'; return ''; });
+    }
+    if (!hasJs) {
+      html.code = html.code.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (m, attrs, body) => {
+        if (/\bsrc\s*=/i.test(attrs) || /\btype\s*=\s*["']?(?:application\/(?:ld\+)?json|importmap)/i.test(attrs)) return m;
+        const t = body.trim();
+        if (!t) return m;
+        js += t + '\n';
+        return '';
+      });
+    }
+    if (!css && !js) return files;
+    const out = files.slice();
+    let at = out.indexOf(html) + 1;
+    if (css) out.splice(at++, 0, { before: '', lang: 'css', file: 'style.css', code: css.trim() });
+    if (js) out.splice(at, 0, { before: '', lang: 'js', file: 'script.js', code: js.trim() });
+    if (css && !/<link\b[^>]*stylesheet/i.test(html.code)) {
+      html.code = /<\/head>/i.test(html.code)
+        ? html.code.replace(/<\/head>/i, '<link rel="stylesheet" href="style.css"></head>')
+        : '<link rel="stylesheet" href="style.css">\n' + html.code;
+    }
+    if (js && !/<script\b[^>]*\bsrc\s*=/i.test(html.code)) {
+      html.code = /<\/body>/i.test(html.code)
+        ? html.code.replace(/<\/body>/i, '<script src="script.js"></script></body>')
+        : html.code + '\n<script src="script.js"></script>';
+    }
+    return out;
+  }
+
   function parseProject(text) {
     const out = splitBlocks(text);
-    if (out.files.length) return out;
+    if (out.files.length) { out.files = explodeHtml(out.files); return out; }
     const t = String(text || '');
     const dt = t.search(/<!doctype html/i);
     const ht = t.search(/<html[\s>]/i);
@@ -282,7 +328,7 @@
     if (at >= 0) {
       const code = t.slice(at).trim();
       if (dt < 0 && (code.length < 120 || !/<\/html>/i.test(code))) return out;
-      return { files: [{ before: t.slice(0, at), lang: 'html', file: 'index.html', code }], trailer: '' };
+      return { files: explodeHtml([{ before: t.slice(0, at), lang: 'html', file: 'index.html', code }]), trailer: '' };
     }
     return out;
   }
@@ -669,7 +715,7 @@
     files.forEach(f => wsFiles.set(f.file, { code: f.code, lang: f.lang }));
     wsNote(files[0].before);
     wsOpen(files[0].file);
-    wsView(pageOf(wsList()) ? 'prev' : 'code');
+    wsView('code');
     return files.length;
   }
 
