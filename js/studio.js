@@ -331,7 +331,10 @@
     html = html.replace(/<script\b([^>]*)>(\s*)<\/script>/gi, (tag, attrs) => {
       const m = /src\s*=\s*["']([^"']+)["']/i.exec(attrs);
       const f = m && find(m[1]);
-      return f ? '<script>\n' + f.code + '\n</script>' : tag;
+      if (!f) return tag;
+      const module = /type\s*=\s*["']?module/i.test(attrs) || /^\s*(import|export)\s/m.test(f.code);
+      const type = module ? ' type="module"' : '';
+      return '<script' + type + '>\n' + f.code + '\n</script>';
     });
     return html;
   }
@@ -493,20 +496,43 @@
     p.textContent = wsActive + ' \u00b7 ' + lines + (lines === 1 ? ' line' : ' lines') + ' \u00b7 ' + extOf(v.lang).toUpperCase();
   }
 
+  const collapsed = new Set();
   function wsTree() {
     const tree = $('cwTree'), tabs = $('cwTabs');
     const list = wsList().sort((a, b) => a.file.localeCompare(b.file));
     if (!list.length) {
-      tree.innerHTML = '<p class="cw-empty">No files yet.</p>';
-      tabs.innerHTML = '';
+      tree.innerHTML = '<p class="cw-empty">No files yet. Ask for a page, a script or a whole project and every file lands here.</p>';
+      $('cwTabs').innerHTML = '';
       return;
     }
-    tree.innerHTML = list.map(f => {
-      const depth = f.file.split('/').length - 1;
-      return '<button type="button" class="cw-file' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '" style="padding-left:' + (9 + depth * 11) + 'px">' +
-        '<span class="cw-dot"></span>' + esc(f.file) + '</button>';
-    }).join('');
-    tabs.innerHTML = list.map(f => '<button type="button" class="cw-tab' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '">' + esc(f.file.split('/').pop()) + '</button>').join('');
+    const root = { dirs: new Map(), files: [] };
+    for (const f of list) {
+      const parts = f.file.split('/');
+      let node = root;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!node.dirs.has(parts[i])) node.dirs.set(parts[i], { dirs: new Map(), files: [] });
+        node = node.dirs.get(parts[i]);
+      }
+      node.files.push(f);
+    }
+    const fileRow = (f, depth) =>
+      '<button type="button" class="cw-file' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '" style="padding-left:' + (10 + depth * 12) + 'px">' +
+      '<span class="cw-dot"></span>' + esc(f.file.split('/').pop()) + '</button>';
+    const walk = (node, depth, prefix) => {
+      let out = '';
+      const dirs = [...node.dirs.keys()].sort();
+      for (const d of dirs) {
+        const path = prefix ? prefix + '/' + d : d;
+        const open = !collapsed.has(path);
+        out += '<button type="button" class="cw-folder" data-dir="' + esc(path) + '" style="padding-left:' + (9 + depth * 12) + 'px">' +
+          '<span class="cw-caret">' + (open ? '▾' : '▸') + '</span>' + esc(d) + '</button>';
+        if (open) out += walk(node.dirs.get(d), depth + 1, path);
+      }
+      for (const f of node.files) out += fileRow(f, depth);
+      return out;
+    };
+    tree.innerHTML = walk(root, 0, '');
+    tabs.innerHTML = list.map(f => '<button type="button" class="cw-tab' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '" title="' + esc(f.file) + '">' + esc(f.file.split('/').pop()) + '</button>').join('');
   }
 
   function wsLibDraw() {
@@ -544,11 +570,12 @@
 
   function wsIngest(text) {
     const { files } = splitBlocks(text);
-    if (!files.length) { wsNote(text); return; }
+    if (!files.length) { wsNote(text); return 0; }
     files.forEach(f => wsFiles.set(f.file, { code: f.code, lang: f.lang }));
     wsNote(files[0].before);
     wsOpen(files[0].file);
     wsView(pageOf(wsList()) ? 'prev' : 'code');
+    return files.length;
   }
 
   function wsDownload(name, code) {
@@ -599,6 +626,13 @@
 
   function wsWire() {
     $('cwTree').addEventListener('click', e => {
+      const d = e.target.closest('[data-dir]');
+      if (d) {
+        const p = d.dataset.dir;
+        collapsed.has(p) ? collapsed.delete(p) : collapsed.add(p);
+        wsTree();
+        return;
+      }
       const b = e.target.closest('[data-open]'); if (b) wsOpen(b.dataset.open);
     });
     $('cwTabs').addEventListener('click', e => {
@@ -785,8 +819,12 @@
           }
         }
       }
-      if (codeMode && text.trim()) { mountCode(node.bubble, text.trim()); wsIngest(text.trim()); }
-      else node.bubble.innerHTML = renderLite(text.trim() || '(empty stream)');
+      const trimmed = text.trim();
+      if (codeMode && trimmed) { mountCode(node.bubble, trimmed); wsIngest(trimmed); }
+      else {
+        node.bubble.innerHTML = renderLite(trimmed || '(empty stream)');
+        if (trimmed && wsIngest(trimmed) && mode !== 'code') { mode = 'code'; sway(false); }
+      }
       statusKind = 'ok';
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
