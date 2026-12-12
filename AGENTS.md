@@ -44,6 +44,7 @@ vercel.json       rewrite: /zen/:path* -> /api/zen?path=:path*
     sends the exact invoice amount (base + 100..999 offset, unique per
     invoice).
   - `GOPAY_NAME` - payee name shown in manual QR mode
+  - `GOPAY_NUMBER` - GoPay number shown next to the QR
   - `GOPAY_IMAP_HOST`, `GOPAY_IMAP_PORT` (993), `GOPAY_IMAP_USER`,
     `GOPAY_IMAP_PASSWORD` - optional receipt-watcher. When set, `/api/status?
     auto=1` checks this mailbox over IMAP and auto-grants Pro when exactly one

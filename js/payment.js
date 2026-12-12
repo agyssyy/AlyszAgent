@@ -113,10 +113,14 @@
   // once the receipt is matched (IMAP watcher) or the code is redeemed.
   function showManualPayment(d, plan) {
     var code = params.get('code') || '';
+    var how = d.qris
+      ? 'Scan this QR with GoPay'
+      : 'Send GoPay to <b>' + (d.number || d.payee || 'the seller') + '</b>';
     showOk(
-      'Scan this QR with GoPay and send <b>' + rupiah(d.amount) + '</b> (exact amount, it identifies your invoice).<br>' +
+      how + ' and send exactly <b>' + rupiah(d.amount) + '</b> (the exact amount identifies your invoice).<br>' +
       (d.qris ? '<div style="margin:12px auto;text-align:center">' + qrSvg(d.qris) + '</div>' : '') +
-      'Payee: <b>' + (d.payee || 'AlyszAgent') + '</b><br>' +
+      'Payee: <b>' + (d.payee || 'AlyszAgent') + '</b>' +
+      (d.number ? ' · GoPay <b>' + d.number + '</b>' : '') + '<br>' +
       'Invoice: <code>' + d.ref + '</code>' +
       '<div style="margin-top:1rem">After paying you will get an approval code. Redeem it here:<br>' +
       '<input id="approve-code" placeholder="approval code" style="width:100%;margin-top:.5rem;padding:.6rem;border-radius:10px;border:1px solid #ccc"/>' +

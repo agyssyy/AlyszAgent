@@ -5,6 +5,7 @@
 // Env vars:
 //   GOPAY_QRIS           - owner's GoPay QRIS payload (manual QR mode)
 //   GOPAY_NAME           - payee name shown in manual QR mode
+//   GOPAY_NUMBER         - GoPay phone number shown next to the QR
 //   MIDTRANS_SERVER_KEY  - Midtrans server key (sandbox or production)
 //   MIDTRANS_CLIENT_KEY  - optional client key (exposed, for Snap.js)
 //   MIDTRANS_BASE        - optional API base, e.g. https://api.sandbox.midtrans.com
@@ -21,6 +22,7 @@ const { pack, getQuota, planAmount } = require('./lib');
 
 const GOPAY_QRIS = process.env.GOPAY_QRIS || ''; // raw QRIS payload string
 const GOPAY_NAME = process.env.GOPAY_NAME || 'AlyszAgent';
+const GOPAY_NUMBER = process.env.GOPAY_NUMBER || '';
 
 const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
 const MIDTRANS_BASE = (process.env.MIDTRANS_BASE || 'https://api.midtrans.com').replace(/\/$/, '');
@@ -70,16 +72,17 @@ async function handler(req, res) {
   const amount = planAmount(plan, ref);
 
   let invoice;
-  if (GOPAY_QRIS && !MIDTRANS_SERVER_KEY && !(MERCHANT && API_KEY && PRIVATE_KEY)) {
+  if ((GOPAY_QRIS || GOPAY_NUMBER) && !MIDTRANS_SERVER_KEY && !(MERCHANT && API_KEY && PRIVATE_KEY)) {
     // --- manual GoPay QR mode -----------------------------------------------
     // The buyer scans the owner's QRIS, then an approval code (signed by the
     // owner) unlocks Pro on the status page.
     invoice = {
       mode: 'manual', ref, plan, amount,
-      qris: GOPAY_QRIS,
+      qris: GOPAY_QRIS || null,
       payee: GOPAY_NAME,
+      number: GOPAY_NUMBER,
       checkout_url: '/payment.html?ref=' + encodeURIComponent(ref),
-      payment_name: 'GoPay QR (manual)',
+      payment_name: GOPAY_QRIS ? 'GoPay QR (manual)' : 'GoPay transfer (manual)',
       expires_at: Date.now() + 3600 * 1000
     };
   } else if (MIDTRANS_SERVER_KEY) {
