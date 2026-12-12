@@ -17,6 +17,9 @@
   };
   const PUBLIC_MODELS_URL = '/api/zen?path=v1/models';
   const AL_EMBEDDED = ["beam-1.0-contributor","deepseek-v4.1-flash","deepseek-v4.1-flash-1017","ergo-1.0","gemini-3.8-flash","gpt-6-luna","Mercury-3","minimax-m3.1-flash","nemotron-3.5-super-vl","subq-savant-1.4"];
+  // Display names only: the API keeps the real model id.
+  const MODEL_LABELS = { 'ergo-1.0': 'Fable 5.2' };
+  const labelOf = m => MODEL_LABELS[m] || m;
   const ZEN_FALLBACK = 'deepseek-v4.1-flash-1017';
   let ZEN_MODELS = AL_EMBEDDED.slice();
   const state = { model: ZEN_FALLBACK };
@@ -227,15 +230,15 @@
     const row = (model, tag, locked) => {
       const active = state.model === model;
       return `<button type="button" role="option" aria-selected="${active}" data-m="${model}" class="${active ? 'on' : ''}${locked ? ' locked' : ''}">
-        <span>${esc(model)}${locked ? ' 🔒' : ''}</span><span class="tag">${tag}</span></button>`;
+        <span>${esc(labelOf(model))}${locked ? ' 🔒' : ''}</span><span class="tag">${tag}</span></button>`;
     };
     picker.innerHTML = `<p class="grp">AlyszAgent <span class="ok">gateway</span></p>${ZEN_MODELS.map(m =>
       row(m, FREE_SET.has(m) ? 'free' : 'pro', !isPro && !FREE_SET.has(m))).join('')}
       `;
   }
   function syncModelLabel() {
-    modelName.textContent = state.model;
-    modelBtn.title = 'Active model: ' + state.model + ' (AlyszAgent)';
+    modelName.textContent = labelOf(state.model);
+    modelBtn.title = 'Active model: ' + labelOf(state.model) + ' (AlyszAgent)';
     renderPicker();
   }
   function pick(model) {
