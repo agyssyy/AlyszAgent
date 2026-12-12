@@ -888,7 +888,9 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
   .st-chat-only.is-split .st-composer{display:none}
   .st-chat-only.is-split .st-chat-h{padding:12px 14px 8px}
   .st-chat-only.is-split .st-bar{margin:6px auto 10px}
-  .st-chat-only.is-split .cw-toolbar,.st-chat-only.is-split .cw-top,.st-chat-only.is-split .cw-editor,.st-chat-only.is-split .cw-foot{display:none}
+  .st-chat-only.is-split .cw-toolbar{padding:6px 8px}
+  .st-chat-only.is-split .cw-top{padding:6px 8px}
+  .st-chat-only.is-split .cw-foot{padding:6px 8px}
   .cw-actions button{padding:5px 6px;font-size:9.5px}
   .cw-path{display:none}
 }

@@ -114,7 +114,10 @@
 
   // --- checkout -------------------------------------------------------------
   async function checkout(plan) {
-    var btn = document.getElementById('btn-' + plan);
+    // Yearly plans reuse their card button (btn-pro_year -> btn-pro).
+    var base = plan.replace(/_year$/, '');
+    var btn = document.getElementById('btn-' + base);
+    if (!btn) return;
     btn.disabled = true;
     btn.textContent = 'Creating invoice…';
 
@@ -128,6 +131,7 @@
       var d = await r.json();
 
       if (!r.ok) {
+        if (r.status === 404) { showErr('Checkout is not available on this deployment.'); btn.disabled = false; btn.textContent = 'Try Again'; return; }
         var msg = d.error === 'gateway_error'
           ? 'Payment gateway error. Please try again later.'
           : d.error === 'gateway_unreachable'
@@ -141,7 +145,7 @@
       if (d.mode === 'manual') showManualPayment(d, plan);
       else showPayment(d, plan);
     } catch (e) {
-      showErr('Network error: ' + e.message);
+      showErr('Network error: ' + (e && e.message ? e.message : 'checkout failed'));
       btn.disabled = false; btn.textContent = 'Try Again';
     }
   }

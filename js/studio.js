@@ -268,12 +268,24 @@
       const before = text.slice(last, m.index);
       const info = (m[1] || '').trim().split(/\s+/).filter(Boolean);
       const lang = info[0] || '';
-      let body = m[2];
-      let file = info.slice(1).find(x => /[.\/]/.test(x) && !/^\d/.test(x)) || '';
-      const first = body.split('\n', 1)[0] || '';
-      const fm = /^\s*(?:\/\/|#|--|<!--)\s*(?:file:\s*)?([\w./@+-]+\.[A-Za-z0-9]{1,8})(?:\s*-->)?\s*$/.exec(first);
-      if (fm) { file = fm[1]; body = body.slice(first.length + 1); }
-      files.push({ before, lang, file, code: body.replace(/[\s\n]+$/, '') });
+      const body = m[2];
+      const file = info.slice(1).find(x => /[.\/]/.test(x) && !/^\d/.test(x)) || '';
+      const mark = /^\s*(?:\/\/|#|--|<!--)\s*(?:file:\s*)?([\w./@+-]+\.[A-Za-z0-9]{1,8})(?:\s*-->)?\s*$/;
+      let cur = { lang, file, lines: [] }, first = true;
+      const push = () => {
+        const code = cur.lines.join('\n').replace(/[\s\n]+$/, '');
+        if (code.trim()) files.push({ before: first ? before : '', lang: cur.lang, file: cur.file, code });
+        first = false;
+      };
+      body.split('\n').forEach(line => {
+        const fm = mark.exec(line);
+        if (fm) {
+          push();
+          const ext = fm[1].split('.').pop().toLowerCase();
+          cur = { lang: LANG_EXT[ext] ? ext : ext, file: fm[1], lines: [] };
+        } else cur.lines.push(line);
+      });
+      push();
       last = re.lastIndex;
     }
     trailer = text.slice(last);
@@ -587,7 +599,6 @@
   let cwView = 'code';
   function wsView(v) {
     const hasPage = !!pageOf(wsList());
-    const narrow = matchMedia('(max-width:700px)').matches;
     if (v === 'prev' && !hasPage) v = 'code';
     cwView = v;
     document.querySelectorAll('#cwVtabs .cw-vtab').forEach(b => {
@@ -598,9 +609,9 @@
     const prevTab = document.querySelector('#cwVtabs [data-view="prev"]');
     if (prevTab) { prevTab.disabled = !hasPage; prevTab.title = hasPage ? '' : 'No website file yet'; }
     const main = document.querySelector('.cw-main');
-    const showPrev = narrow ? true : v === 'prev';
+    const showPrev = v === 'prev';
     if (main) main.classList.toggle('is-prev', showPrev);
-    if (showPrev && !narrow) { const ed = $('cwEdit'); if (ed && document.activeElement === ed) ed.blur(); }
+    if (showPrev) { const ed = $('cwEdit'); if (ed && document.activeElement === ed) ed.blur(); }
     const f = $('cwFrame'), emptyEl = $('cwEmpty');
     const html = showPrev ? composePreview(wsList()) : '';
     if (html && f.getAttribute('srcdoc') !== html) f.srcdoc = html;
@@ -812,6 +823,7 @@
     });
     $('cwLibAdd').addEventListener('click', wsAddLib);
     $('cwNew').addEventListener('click', wsNewFile);
+    $('cwNewTop').addEventListener('click', wsNewFile);
     $('cwLib').addEventListener('click', e => {
       const x = e.target.closest('[data-libx]');
       if (x) { wsLib.splice(+x.dataset.libx, 1); libStore(); wsLibDraw(); return; }
@@ -1189,7 +1201,7 @@
   const barBtns = [...bar.querySelectorAll('.st-bar-btn')];
   const sway = (animate) => {
     const narrow = matchMedia('(max-width:700px)').matches;
-    barBtns.forEach(x => { x.textContent = x.dataset.mode === 'code' ? (narrow ? 'Preview' : 'Code') : 'Chat'; });
+    barBtns.forEach(x => { x.textContent = x.dataset.mode === 'code' ? 'Code' : 'Chat'; });
     const b = barBtns.find(x => x.dataset.mode === mode) || barBtns[0];
     barBtns.forEach(x => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-selected', String(x === b)); });
     barInd.style.width = b.offsetWidth + 'px';
@@ -1207,7 +1219,10 @@
     if (head) head.textContent = isCode ? 'Build and preview.' : 'Ask, build, ship.';
     if (isCode) { wsRefresh(); wsView(cwView); if (animate) playBuild(); }
   };
-  barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(true); }));
+  barBtns.forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mode === 'code' && mode !== 'code') cwView = 'code';
+    mode = b.dataset.mode; sway(true);
+  }));
   sway();
   let swayT = 0;
   addEventListener('resize', () => { clearTimeout(swayT); swayT = setTimeout(() => sway(false), 120); });
