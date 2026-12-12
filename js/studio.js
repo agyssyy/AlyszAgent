@@ -79,9 +79,21 @@
       'Accept': 'text/event-stream'
     };
   }
+  const CODE_HINT = [
+    'The user is in Code mode.',
+    'When they ask you to build, change or write something, answer in exactly this shape:',
+    "the word Plan:, then 3 to 6 short numbered lines (1. ... 2. ...), each under 12 words;",
+    'then one fenced block per file, where the first line inside the block is a comment with the path:',
+    '// file: src/example.js (use # for Python and shell, -- for SQL).',
+    'Put the complete file content after that line, one block per file, with no prose between or after the blocks.',
+    'If the request is only a question, answer normally without files.'
+  ].join(' ');
+
   function prepareZen(messages) {
     const recent = messages.slice(-16);
-    const full = [{ role: 'system', content: SYSTEM }].concat(recent);
+    const full = [{ role: 'system', content: SYSTEM }];
+    if (mode === 'code') full.push({ role: 'system', content: CODE_HINT });
+    full.push(...recent);
     return {
       url: PROVIDER.baseUrl + '/zen/v1/chat/completions',
       headers: zenHeaders(),
@@ -130,11 +142,90 @@
     return out;
   }
 
+  /* --- code mode rendering: plan panel + file cards ---------------------- */
+  function splitBlocks(text) {
+    const files = [];
+    const re = /```([^\n`]*)\n([\s\S]*?)```/g;
+    let m, last = 0, trailer = '';
+    while ((m = re.exec(text))) {
+      const before = text.slice(last, m.index);
+      const lang = (m[1] || '').trim().split(/\s+/)[0] || '';
+      let body = m[2];
+      let file = '';
+      const first = body.split('\n', 1)[0] || '';
+      const fm = /^\s*(?:\/\/|#|--|<!--)\s*file:\s*(.+?)\s*(?:-->)?\s*$/.exec(first);
+      if (fm) { file = fm[1]; body = body.slice(first.length + 1); }
+      files.push({ before, lang, file, code: body.replace(/[\s\n]+$/, '') });
+      last = re.lastIndex;
+    }
+    trailer = text.slice(last);
+    return { files, trailer };
+  }
+
+  function renderPlan(lead) {
+    const m = /plan:\s*([\s\S]*)/i.exec(lead);
+    if (!m) return lead.trim() ? renderLite(lead.trim()) : '';
+    const steps = m[1].split('\n')
+      .map(l => l.trim())
+      .filter(l => /^\d+[.)]\s+/.test(l))
+      .map(l => l.replace(/^\d+[.)]\s+/, ''));
+    if (!steps.length) return renderLite(lead.trim());
+    return '<div class="cb-plan"><p class="cb-plan-h"><span class="cb-dot"></span>Plan</p><ol>' +
+      steps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></div>';
+  }
+
+  function renderCode(text) {
+    const { files, trailer } = splitBlocks(text);
+    if (!files.length) return { html: renderLite(text), files: [] };
+    const lead = files[0].before;
+    let html = renderPlan(lead);
+    html += '<div class="cb-files">';
+    files.forEach((f, i) => {
+      const name = f.file || ('snippet' + (f.lang ? '.' + f.lang : '.txt'));
+      html += '<div class="cb-file"><div class="cb-file-h">' +
+        '<span class="cb-file-n">' + esc(name) + '</span>' +
+        '<span class="cb-file-a">' +
+        '<button type="button" data-copy="' + i + '">Copy</button>' +
+        '<button type="button" data-dl="' + i + '">Save</button>' +
+        '</span></div><pre><code>' + esc(f.code) + '</code></pre></div>';
+    });
+    html += '</div>';
+    if (trailer.trim()) html += '<div class="cb-after">' + renderLite(trailer.trim()) + '</div>';
+    return { html, files };
+  }
+
+  function mountCode(bubble, text) {
+    const out = renderCode(text);
+    bubble.innerHTML = out.html;
+    bubble.classList.add('is-codeblock');
+    const msgEl = bubble.closest('.st-msg');
+    if (msgEl) msgEl.classList.add('is-code');
+    bubble.querySelectorAll('[data-copy]').forEach(b => {
+      b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(out.files[+b.dataset.copy].code); b.textContent = 'Copied'; }
+        catch (e) { b.textContent = 'Copy failed'; }
+        setTimeout(() => { b.textContent = 'Copy'; }, 1400);
+      });
+    });
+    bubble.querySelectorAll('[data-dl]').forEach(b => {
+      b.addEventListener('click', () => {
+        const f = out.files[+b.dataset.dl];
+        const blob = new Blob([f.code + '\n'], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = f.file || 'snippet.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      });
+    });
+  }
+
   async function send() {
     if (busy) { ctrl?.abort(); return; }
     const input = $('stInput');
     const message = input.value.trim();
     if (!message) return;
+    const codeMode = mode === 'code';
     input.value = ''; autosize();
 
     addMsg('user').bubble.textContent = message;
@@ -236,7 +327,8 @@
           }
         }
       }
-      node.bubble.innerHTML = renderLite(text.trim() || '(empty stream)');
+      if (codeMode && text.trim()) mountCode(node.bubble, text.trim());
+      else node.bubble.innerHTML = renderLite(text.trim() || '(empty stream)');
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
       if (e.name === 'AbortError') {
