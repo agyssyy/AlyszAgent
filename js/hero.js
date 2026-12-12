@@ -339,6 +339,41 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
   history.replaceState({}, '', location.pathname + location.hash);
 }
 
+/* a scattered-dot star next to the headline, twinkling ink to white */
+(function star() {
+  const host = document.getElementById('heroSpark');
+  if (!host) return;
+  const cx = 30, cy = 30, R = 27, r = 5.2;
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 4;
+    const rad = i % 2 ? r : R;
+    pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+  }
+  const inside = (x, y) => {
+    let hit = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+  let seed = 20261212;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  let dots = '', n = 0, guard = 0;
+  while (n < 54 && guard++ < 6000) {
+    const x = cx + (rnd() * 2 - 1) * R, y = cy + (rnd() * 2 - 1) * R;
+    if (!inside(x, y)) continue;
+    const rad = (0.62 + rnd() * 1.25).toFixed(2);
+    const delay = (rnd() * 3.2).toFixed(2);
+    const dur = (2.1 + rnd() * 1.6).toFixed(2);
+    dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rad +
+      '" style="animation-delay:' + delay + 's;animation-duration:' + dur + 's"/>';
+    n++;
+  }
+  host.innerHTML = '<svg viewBox="0 0 60 60" aria-hidden="true">' + dots + '</svg>';
+})();
+
 /* gsap entrance for the window only (cards use their own reveal) */
 if (window.gsap && !reduceMotion) {
   gsap.from('.macos', { opacity: 0, y: 50, rotateX: 7, transformOrigin: '50% 100%', duration: 1, ease: 'power3.out', delay: .15 });

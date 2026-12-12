@@ -451,6 +451,29 @@
     }, 950);
   }
 
+  let cwView = 'code';
+  function wsView(v) {
+    const hasPage = !!pageOf(wsList());
+    if (v === 'prev' && !hasPage) v = 'code';
+    cwView = v;
+    document.querySelectorAll('#cwVtabs .cw-vtab').forEach(b => {
+      const on = b.dataset.view === v;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    const prevTab = document.querySelector('#cwVtabs [data-view="prev"]');
+    if (prevTab) { prevTab.disabled = !hasPage; prevTab.title = hasPage ? '' : 'No website file yet'; }
+    const main = document.querySelector('.cw-main');
+    if (main) main.classList.toggle('is-prev', v === 'prev');
+    $('cwPrevPane').hidden = v !== 'prev';
+    if (v === 'prev') {
+      const html = composePreview(wsList());
+      const f = $('cwFrame');
+      if (html && f.getAttribute('srcdoc') !== html) f.srcdoc = html;
+      $('cwPath').textContent = wsList().length + ' files \u00b7 live preview';
+    } else wsPathLabel();
+  }
+
   function wsStatus(label, done) {
     const box = $('cwStatus');
     if (!box) return;
@@ -525,6 +548,7 @@
     files.forEach(f => wsFiles.set(f.file, { code: f.code, lang: f.lang }));
     wsNote(files[0].before);
     wsOpen(files[0].file);
+    wsView(pageOf(wsList()) ? 'prev' : 'code');
   }
 
   function wsDownload(name, code) {
@@ -604,6 +628,10 @@
     $('cwSave').addEventListener('click', () => { if (wsActive) wsDownload(wsActive, $('cwEdit').value); });
     $('cwZip').addEventListener('click', wsZip);
     $('cwPrev').addEventListener('click', wsPreview);
+    $('cwVtabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-view]');
+      if (b && !b.disabled) wsView(b.dataset.view);
+    });
     $('cwLibAdd').addEventListener('click', wsAddLib);
     $('cwNew').addEventListener('click', wsNewFile);
     $('cwLib').addEventListener('click', e => {
@@ -618,13 +646,23 @@
     });
     $('cwLibClear').addEventListener('click', () => { wsLib = []; libStore(); wsLibDraw(); });
   }
-  wsWire(); wsLibDraw();
+  wsWire(); wsLibDraw(); wsView('code');
+
+  function wantsCode(msg) {
+    const s = String(msg || '').toLowerCase();
+    if (!s) return false;
+    if (/```/.test(s)) return true;
+    if (/\b(kode|koding|coding|code|script|skrip|snippet)\b/.test(s)) return true;
+    return /\b(buat|buatkan|bikin|bikinin|tambah|tambahkan|benerin|perbaiki|create|build|make|generate|implement|refactor|fix)\b/.test(s) &&
+      /\b(web|website|site|page|landing|app|aplikasi|api|bot|program|component|komponen|fungsi|function|dashboard|html|css|js|javascript|typescript|python|react|vue|svelte|node|php|laravel|sql|database|game|portfolio|login)\b/.test(s);
+  }
 
   async function send() {
     if (busy) { ctrl?.abort(); return; }
     const input = $('stInput');
     const message = input.value.trim();
     if (!message) return;
+    if (mode === 'chat' && wantsCode(message)) { mode = 'code'; sway(); }
     const codeMode = mode === 'code';
     input.value = ''; autosize();
 
@@ -947,14 +985,16 @@
     const isCode = mode === 'code';
     input.classList.toggle('is-code', isCode);
     input.placeholder = isCode ? 'Describe the app, script or change you want…' : 'Describe the task — or just say hi…';
-    $('stMsgs').hidden = isCode;
+    $('stMsgs').hidden = false;
     $('stWs').hidden = !isCode;
+    const chat = document.querySelector('.st-chat-only');
+    if (chat) chat.classList.toggle('is-split', isCode);
     const eye = document.querySelector('.st-eyebrow'), head = document.querySelector('.st-h2');
     if (eye) eye.textContent = isCode ? 'Workspace' : 'Chat';
-    if (head) head.textContent = isCode ? 'Files, tree, editor.' : 'Ask, build, ship.';
-    if (isCode) { wsRefresh(); playBuild(); }
+    if (head) head.textContent = isCode ? 'Build and preview.' : 'Ask, build, ship.';
+    if (isCode) { wsRefresh(); wsView(cwView); playBuild(); }
   };
-  barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(); $('stInput').focus(); }));
+  barBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; sway(); }));
   sway();
   addEventListener('resize', sway);
 

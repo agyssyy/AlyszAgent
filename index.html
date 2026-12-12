@@ -43,7 +43,7 @@
 
   <section class="hero">
     <p class="pill reveal"><span class="dot"></span> autonomous coding agent</p>
-    <h1 class="reveal"><span id="typed"></span><span class="blink-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="caret" aria-hidden="true"></span></h1>
+    <h1 class="reveal"><span id="typed"></span><span class="spark" id="heroSpark" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span></h1>
     <p class="sub reveal">Describe what you want built. AlyszAgent plans the change, writes the code, runs the tests, and hands you a clean diff — inside one focused workspace.</p>
     <div class="hero-actions reveal">
       <a class="btn btn-primary" href="#studio" data-studio>Watch it code
@@ -224,17 +224,24 @@
           </aside>
           <section class="cw-main">
             <div class="cw-top">
+              <div class="cw-vtabs" id="cwVtabs" role="tablist" aria-label="Panel">
+                <button type="button" class="cw-vtab" data-view="prev" role="tab" aria-selected="false">Preview</button>
+                <button type="button" class="cw-vtab is-on" data-view="code" role="tab" aria-selected="true">Code</button>
+              </div>
               <div class="cw-tabs" id="cwTabs"></div>
               <span class="cw-st" id="cwStatus" hidden><i class="st-spin" aria-hidden="true"></i><span id="cwStatusT">Thinking…</span></span>
             </div>
             <div class="cw-note" id="cwNote" hidden></div>
+            <div class="cw-prev" id="cwPrevPane" hidden>
+              <iframe id="cwFrame" title="App preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+            </div>
             <textarea class="cw-edit" id="cwEdit" spellcheck="false" wrap="off" aria-label="File content" placeholder="Ask in the composer for a page, a script or a whole project. Every file lands here, ready to edit and download."></textarea>
             <div class="cw-foot">
               <span class="cw-path" id="cwPath">No file open</span>
               <span class="cw-actions">
                 <button type="button" id="cwCopy">Copy</button>
                 <button type="button" id="cwSave">Save</button>
-                <button type="button" id="cwPrev" hidden>Preview</button>
+                <button type="button" id="cwPrev" hidden>Open</button>
                 <button type="button" id="cwLibAdd">Save to library</button>
                 <button type="button" id="cwZip" class="cw-primary">Download .zip</button>
               </span>
