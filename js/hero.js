@@ -353,8 +353,8 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
     const note = document.querySelector('.hero-note') || document.querySelector('.hero');
     if (!brand || !note) return;
     const vw = document.documentElement.clientWidth;
-    const top = Math.max(0, brand.getBoundingClientRect().top + window.scrollY - 30);
-    const bottom = note.getBoundingClientRect().bottom + window.scrollY + 26;
+    const top = brand.getBoundingClientRect().top + window.scrollY + 10;
+    const bottom = note.getBoundingClientRect().bottom + window.scrollY - 10;
     const left = 0;
     const width = vw;
     const height = Math.max(240, Math.round(bottom - top));
