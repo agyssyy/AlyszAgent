@@ -94,7 +94,7 @@
     'Do not ask a clarifying question when the request is understandable - pick sensible defaults and build it now.',
     'Never say you cannot create websites, files or apps, and never offer to hand over code for the user to open instead. Writing the files is exactly your job.',
     'Start with Plan:, then 3 to 6 numbered lines, each under 12 words, and make every line a file path (index.html, style.css, script.js) so the project structure is obvious at a glance.',
-    'For any website or web app always ship separate files - index.html, style.css and script.js (or more) - never inline the CSS or JS into the HTML unless the user explicitly asks for one file.',
+    'For any website or web app always ship index.html and style.css together - they are required. Other files (script.js, data, extra pages) are optional, add them only when the build needs them. Never inline the CSS or JS into the HTML unless the user explicitly asks for one file.',
     'A website without its stylesheet is incomplete: if you write HTML you must also write the CSS that styles it.',
     'Then one fenced block per file: the first line inside the block must be a comment with the path, // file: path (use # for Python and shell, -- for SQL), followed by the complete file content.',
     'Use real, runnable code with no placeholders, no ellipses, and no prose between or after the blocks.',
@@ -108,6 +108,13 @@
     'If a photo URL might not resolve, layer a CSS gradient background behind it so the section still looks finished.',
     'If the user only asks a question, answer normally without files.'
   ].join(' ');
+  // Website skill for code mode: fetched once from skills/website-agent.md and
+  // merged into the code-mode system prompt. Falls back to CODE_HINT alone.
+  let WEB_SKILL = '';
+  fetch('skills/website-agent.md', { cache: 'force-cache' })
+    .then(r => r.ok ? r.text() : '')
+    .then(t => { WEB_SKILL = (t || '').trim().slice(0, 4000); })
+    .catch(() => {});
   // Random creative seed per request: same prompt twice should not give the same site.
   const SEED = {
     mood: ['quiet luxury', 'editorial', 'brutalist', 'playful', 'organic', 'retro-futuristic', 'technical', 'warm minimal', 'bold maximal'],
@@ -122,7 +129,8 @@
 
   function prepareZen(messages) {
     const recent = messages.slice(-16);
-    const full = [{ role: 'system', content: mode === 'code' ? SYSTEM + ' ' + CODE_HINT + ' ' + codeSeed() : SYSTEM }];
+    const skill = mode === 'code' && WEB_SKILL ? ' Follow this website skill too: ' + WEB_SKILL : '';
+    const full = [{ role: 'system', content: mode === 'code' ? SYSTEM + ' ' + CODE_HINT + skill + ' ' + codeSeed() : SYSTEM }];
     full.push(...recent);
     return {
       url: PROVIDER.baseUrl + '/zen/v1/chat/completions',

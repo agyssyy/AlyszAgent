@@ -18,7 +18,7 @@ const scrollTo = el => lenis ? lenis.scrollTo(el, { offset: -70 }) : el.scrollIn
 const revealIO = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); }
 }), { threshold: 0.12 });
-document.querySelectorAll('.reveal').forEach(el => revealIO.observe(el));
+document.querySelectorAll('.reveal:not(.marquee)').forEach(el => revealIO.observe(el));
 
 /* nav */
 const nav = $('nav');
