@@ -25,7 +25,7 @@
     'ergo-1.0': 'Fable 5.2',
     'exaone-v2.5': 'Gemini 2.5 Flash',
     'gemini-3.8-flash': 'Claude Opus 5',
-    'gpt-6-luna': 'GPT-5.5 Luna',
+    'gpt-6-luna': 'GPT-6 Luna',
     'Mercury-3': 'Claude Haiku 5.5',
     'minimax-m3.1-flash': 'Gemini 3 Pro',
     'muse-ember-1.1': 'Gemini 3.8 Flash',
