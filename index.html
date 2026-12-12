@@ -215,20 +215,39 @@
             <div class="st-picker" id="stPicker" role="listbox" aria-label="Models" hidden></div>
           </div>
         </div>
-        <div class="st-msgs" id="stMsgs" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <div class="st-msgs" id="stMsgs" role="log" aria-live="polite" aria-label="Conversation">
+          <div class="st-intro" id="stIntro">
+          <span class="st-intro-spark" aria-hidden="true">✦</span>
+          <p>Build a page, an app or a script. Describe it here, or start with one of these.</p>
+          <div class="st-intro-chips">
+            <button type="button" data-prompt="Build a clean landing page for a SaaS product with pricing and FAQ">Landing page</button>
+            <button type="button" data-prompt="Build a todo app with local storage and filters">Todo app</button>
+            <button type="button" data-prompt="Build a REST API in Node with routes, validation and tests">REST API</button>
+            <button type="button" data-prompt="Build a responsive portfolio page with a projects grid">Portfolio</button>
+          </div>
+        </div>
+        </div>
         <div class="st-ws" id="stWs" hidden>
+          <div class="cw-toolbar">
+            <div class="cw-vtabs" id="cwVtabs" role="tablist" aria-label="Panel">
+              <button type="button" class="cw-vtab" data-view="prev" role="tab" aria-selected="false">Preview</button>
+              <button type="button" class="cw-vtab is-on" data-view="code" role="tab" aria-selected="true">Code</button>
+            </div>
+            <span class="cw-crumb">Project</span>
+            <span class="cw-tools">
+              <button type="button" class="cw-icon" id="cwZipIcon" title="Download .zip" aria-label="Download .zip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+              </button>
+            </span>
+          </div>
           <aside class="cw-side">
-            <div class="cw-side-h"><span>Files</span><button type="button" class="cw-mini" id="cwNew" title="New file">+</button></div>
+            <div class="cw-side-h"><span>File explorer</span><button type="button" class="cw-mini" id="cwNew" title="New file" aria-label="New file">+</button></div>
             <div class="cw-tree" id="cwTree"></div>
             <div class="cw-side-h cw-side-h2"><span>Library</span><button type="button" class="cw-mini" id="cwLibClear" hidden>Clear</button></div>
             <div class="cw-lib" id="cwLib"></div>
           </aside>
           <section class="cw-main">
             <div class="cw-top">
-              <div class="cw-vtabs" id="cwVtabs" role="tablist" aria-label="Panel">
-                <button type="button" class="cw-vtab" data-view="prev" role="tab" aria-selected="false">Preview</button>
-                <button type="button" class="cw-vtab is-on" data-view="code" role="tab" aria-selected="true">Code</button>
-              </div>
               <div class="cw-tabs" id="cwTabs"></div>
               <span class="cw-st" id="cwStatus" hidden><i class="st-spin" aria-hidden="true"></i><span id="cwStatusT">Thinking…</span></span>
             </div>
@@ -236,7 +255,13 @@
             <div class="cw-prev" id="cwPrevPane" hidden>
               <iframe id="cwFrame" title="App preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
             </div>
-            <textarea class="cw-edit" id="cwEdit" spellcheck="false" wrap="off" aria-label="File content" placeholder="Ask in the composer for a page, a script or a whole project. Every file lands here, ready to edit and download."></textarea>
+            <div class="cw-editor" id="cwEditor">
+              <div class="cw-gutter" id="cwGutter" aria-hidden="true"></div>
+              <div class="cw-code-wrap">
+                <pre class="cw-hl" id="cwHl" aria-hidden="true"><code id="cwHlCode"></code></pre>
+                <textarea class="cw-edit" id="cwEdit" spellcheck="false" wrap="off" aria-label="File content" placeholder="Ask in the composer for a page, a script or a whole project. Every file lands here, ready to edit and download."></textarea>
+              </div>
+            </div>
             <div class="cw-foot">
               <span class="cw-path" id="cwPath">No file open</span>
               <span class="cw-actions">

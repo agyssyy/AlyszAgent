@@ -454,6 +454,54 @@
     }, 1700);
   }
 
+  const FILE_META = {
+    html: ['<>', 'markup'], htm: ['<>', 'markup'], xml: ['<>', 'markup'], vue: ['<>', 'markup'], svelte: ['<>', 'markup'],
+    css: ['#', 'style'], scss: ['#', 'style'], sass: ['#', 'style'], less: ['#', 'style'],
+    json: ['{}', 'data'], jsonc: ['{}', 'data'], yml: ['{}', 'data'], yaml: ['{}', 'data'], toml: ['{}', 'data'], csv: ['{}', 'data'],
+    svg: ['\u25a3', 'img'], png: ['\u25a3', 'img'], jpg: ['\u25a3', 'img'], jpeg: ['\u25a3', 'img'], gif: ['\u25a3', 'img'], webp: ['\u25a3', 'img'], ico: ['\u25a3', 'img'],
+    md: ['M', 'markup'], mdx: ['M', 'markup'], txt: ['\u00b7', ''],
+    sh: ['$', 'code'], bash: ['$', 'code'], zsh: ['$', 'code'], ps1: ['$', 'code'],
+    sql: ['DB', 'data'], py: ['py', 'code'], rb: ['rb', 'code'], php: ['php', 'code'], go: ['go', 'code'], rs: ['rs', 'code'],
+    java: ['jv', 'code'], kt: ['kt', 'code'], swift: ['sw', 'code'], c: ['c', 'code'], h: ['h', 'code'], cpp: ['c+', 'code'], cs: ['c#', 'code']
+  };
+  function fileMeta(name) {
+    const e = String(name || '').split('.').pop().toLowerCase();
+    return FILE_META[e] || ['{}', 'code'];
+  }
+
+  const KW_SET = /^(?:const|let|var|function|return|if|else|for|while|do|switch|case|break|continue|class|extends|new|this|import|from|export|default|async|await|try|catch|finally|throw|typeof|instanceof|in|of|as|interface|type|enum|implements|public|private|protected|static|readonly|def|self|elif|lambda|pass|raise|with|yield|print|True|False|None|true|false|null|undefined|void|int|float|str|bool|string|package|struct|impl|fn|mut|use|mod|pub|match|where|select|insert|update|delete|create|table|into|values)$/;
+  function escHtml(t) { return t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+  function hlCode(code, lang) {
+    const hash = /^(py|python|rb|sh|bash|zsh|yml|yaml|toml|ini|conf|env|pl|r|ps1)$/i.test(String(lang || ''));
+    const re = new RegExp('(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/|<!--[\\s\\S]*?-->' + (hash ? '|#[^\\n]*' : '') + ')|(\'(?:\\\\.|[^\'\\\\\\n])*\'|"(?:\\\\.|[^"\\\\\\n])*"|`(?:\\\\.|[^`\\\\])*`)|\\b(\\d+(?:\\.\\d+)?)\\b|([A-Za-z_$][\\w$]*)', 'g');
+    let out = '', last = 0, m;
+    while ((m = re.exec(code))) {
+      out += escHtml(code.slice(last, m.index));
+      if (m[1]) out += '<span class="tok-com">' + escHtml(m[0]) + '</span>';
+      else if (m[2]) out += '<span class="tok-str">' + escHtml(m[0]) + '</span>';
+      else if (m[3]) out += '<span class="tok-num">' + escHtml(m[0]) + '</span>';
+      else out += KW_SET.test(m[4]) ? '<span class="tok-kw">' + m[4] + '</span>' : escHtml(m[4]);
+      last = re.lastIndex;
+    }
+    return out + escHtml(code.slice(last));
+  }
+  function edSync() {
+    const ed = $('cwEdit'), pre = $('cwHl'), g = $('cwGutter');
+    if (!ed) return;
+    pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; g.scrollTop = ed.scrollTop;
+  }
+  function edPaint() {
+    const ed = $('cwEdit'); if (!ed) return;
+    const text = ed.value;
+    const lang = wsActive ? extOf(wsActive) : '';
+    $('cwHlCode').innerHTML = (text.length < 90000 ? hlCode(text, lang) : esc(text)) + '\n';
+    const n = text ? text.split('\n').length : 1;
+    let nums = '';
+    for (let i = 1; i <= n; i++) nums += '<span>' + i + '</span>';
+    $('cwGutter').innerHTML = nums;
+    edSync();
+  }
+
   let cwView = 'code';
   function wsView(v) {
     const hasPage = !!pageOf(wsList());
@@ -517,7 +565,7 @@
     }
     const fileRow = (f, depth) =>
       '<button type="button" class="cw-file' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '" style="padding-left:' + (10 + depth * 12) + 'px">' +
-      '<span class="cw-dot"></span>' + esc(f.file.split('/').pop()) + '</button>';
+      (() => { const [g, grp] = fileMeta(f.file); return '<span class="cw-ico" data-g="' + grp + '">' + esc(g) + '</span>'; })() + esc(f.file.split('/').pop()) + '</button>';
     const walk = (node, depth, prefix) => {
       let out = '';
       const dirs = [...node.dirs.keys()].sort();
@@ -532,7 +580,11 @@
       return out;
     };
     tree.innerHTML = walk(root, 0, '');
-    tabs.innerHTML = list.map(f => '<button type="button" class="cw-tab' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '" title="' + esc(f.file) + '">' + esc(f.file.split('/').pop()) + '</button>').join('');
+    tabs.innerHTML = list.map(f => {
+      const [g, grp] = fileMeta(f.file);
+      return '<button type="button" class="cw-tab' + (f.file === wsActive ? ' is-on' : '') + '" data-open="' + esc(f.file) + '" title="' + esc(f.file) + '">' +
+        '<span class="cw-ico" data-g="' + grp + '">' + esc(g) + '</span>' + esc(f.file.split('/').pop()) + '</button>';
+    }).join('');
   }
 
   function wsLibDraw() {
@@ -557,13 +609,14 @@
     if (!v) return;
     wsActive = file;
     $('cwEdit').value = v.code;
+    edPaint();
     wsPathLabel(); wsTree();
     $('cwPrev').hidden = !pageOf(wsList());
   }
 
   function wsRefresh() {
     wsTree();
-    if (wsActive && wsFiles.has(wsActive)) { $('cwEdit').value = wsFiles.get(wsActive).code; }
+    if (wsActive && wsFiles.has(wsActive)) { $('cwEdit').value = wsFiles.get(wsActive).code; edPaint(); }
     wsPathLabel();
     $('cwPrev').hidden = !pageOf(wsList());
   }
@@ -644,6 +697,7 @@
         const t = e.target, a = t.selectionStart, b2 = t.selectionEnd;
         t.setRangeText('  ', a, b2, 'end');
         if (wsActive && wsFiles.has(wsActive)) wsFiles.get(wsActive).code = t.value;
+        edPaint();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (wsActive) wsDownload(wsActive, $('cwEdit').value);
@@ -651,8 +705,9 @@
     });
     $('cwEdit').addEventListener('input', () => {
       if (wsActive && wsFiles.has(wsActive)) wsFiles.get(wsActive).code = $('cwEdit').value;
-      wsPathLabel();
+      edPaint(); wsPathLabel();
     });
+    $('cwEdit').addEventListener('scroll', edSync);
     $('cwCopy').addEventListener('click', async () => {
       const b = $('cwCopy');
       try { await navigator.clipboard.writeText($('cwEdit').value); b.textContent = 'Copied'; }
@@ -661,6 +716,7 @@
     });
     $('cwSave').addEventListener('click', () => { if (wsActive) wsDownload(wsActive, $('cwEdit').value); });
     $('cwZip').addEventListener('click', wsZip);
+    $('cwZipIcon').addEventListener('click', wsZip);
     $('cwPrev').addEventListener('click', wsPreview);
     $('cwVtabs').addEventListener('click', e => {
       const b = e.target.closest('[data-view]');
@@ -696,6 +752,8 @@
     const input = $('stInput');
     const message = input.value.trim();
     if (!message) return;
+    const introEl = $('stIntro');
+    if (introEl) introEl.remove();
     if (mode === 'chat' && wantsCode(message)) { mode = 'code'; sway(); }
     const codeMode = mode === 'code';
     input.value = ''; autosize();
@@ -1009,6 +1067,13 @@
   };
   ['pointerdown', 'keydown', 'focus'].forEach(ev => $('stInput').addEventListener(ev, dismissBuild));
   $('stForm').addEventListener('submit', e => { e.preventDefault(); dismissBuild(); send(); });
+  const intro = $('stIntro');
+  if (intro) intro.addEventListener('click', e => {
+    const b = e.target.closest('[data-prompt]');
+    if (!b) return;
+    $('stInput').value = b.dataset.prompt;
+    send();
+  });
   $('stInput').addEventListener('input', autosize);
   $('stInput').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
