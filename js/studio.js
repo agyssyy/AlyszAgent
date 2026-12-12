@@ -17,9 +17,21 @@
   };
   const PUBLIC_MODELS_URL = '/api/zen?path=v1/models';
   const AL_EMBEDDED = ["beam-1.0-contributor","deepseek-v4.1-flash","deepseek-v4.1-flash-1017","ergo-1.0","gemini-3.8-flash","gpt-6-luna","Mercury-3","minimax-m3.1-flash","nemotron-3.5-super-vl","subq-savant-1.4"];
-  // Display names only: the API keeps the real model id.
-  const MODEL_LABELS = { 'ergo-1.0': 'Fable 5.2' };
-  const labelOf = m => MODEL_LABELS[m] || m;
+  // Public names only: the API keeps the real model id, the UI never shows it.
+  const MODEL_LABELS = {
+    'beam-1.0-contributor': 'Beam 1.0',
+    'deepseek-v4.1-flash': 'Alysz Flash',
+    'deepseek-v4.1-flash-1017': 'Alysz Flash Pro',
+    'ergo-1.0': 'Fable 5.2',
+    'gemini-3.8-flash': 'Gemini 3.8 Flash',
+    'gpt-6-luna': 'GPT-6 Luna',
+    'Mercury-3': 'Mercury 3',
+    'minimax-m3.1-flash': 'MiniMax 3.1 Flash',
+    'nemotron-3.5-super-vl': 'Nemotron 3.5 Super VL',
+    'subq-savant-1.4': 'SubQ Savant 1.4'
+  };
+  // Unknown ids get a readable fallback, never the raw slug.
+  const labelOf = m => MODEL_LABELS[m] || String(m || '').replace(/(^|-)[a-z]/g, c => ' ' + c.replace('-', '').toUpperCase()).trim();
   const ZEN_FALLBACK = 'deepseek-v4.1-flash-1017';
   let ZEN_MODELS = AL_EMBEDDED.slice();
   const state = { model: ZEN_FALLBACK };
@@ -71,7 +83,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'st-msg ' + who;
     wrap.innerHTML = `<div class="st-ava" aria-hidden="true">${who === 'user' ? 'A' : '✦'}</div>
-      <div><div class="st-meta">${who === 'user' ? 'you' : esc(state.model + ' · AlyszAgent')}</div><div class="st-bub"></div></div>`;
+      <div><div class="st-meta">${who === 'user' ? 'you' : esc(labelOf(state.model) + ' · AlyszAgent')}</div><div class="st-bub"></div></div>`;
     msgs.appendChild(wrap);
     msgs.scrollTop = msgs.scrollHeight;
     return { bubble: wrap.querySelector('.st-bub'), meta: wrap.querySelector('.st-meta') };
