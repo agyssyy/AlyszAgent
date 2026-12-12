@@ -353,10 +353,10 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
     const note = document.querySelector('.hero-note') || document.querySelector('.hero');
     if (!brand || !note) return;
     const vw = document.documentElement.clientWidth;
-    const top = brand.getBoundingClientRect().top + window.scrollY;
-    const bottom = note.getBoundingClientRect().bottom + window.scrollY;
-    const left = Math.round(vw * 0.025);
-    const width = Math.round(vw * 0.95);
+    const top = Math.max(0, brand.getBoundingClientRect().top + window.scrollY - 30);
+    const bottom = note.getBoundingClientRect().bottom + window.scrollY + 26;
+    const left = 0;
+    const width = vw;
     const height = Math.max(240, Math.round(bottom - top));
     wrap.style.left = left + 'px';
     wrap.style.top = Math.round(top) + 'px';
@@ -366,7 +366,7 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
     W = width; H = height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cx = W / 2, cy = H / 2, Rx = W * 0.475, Ry = H * 0.475;
+    const cx = W / 2, cy = H / 2, Rx = W * 0.5, Ry = H * 0.5;
     const pts = [];
     for (let i = 0; i < 8; i++) {
       const a = -Math.PI / 2 + i * Math.PI / 4;
