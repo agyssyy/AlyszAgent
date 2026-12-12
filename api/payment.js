@@ -1,6 +1,6 @@
 // POST /api/payment - create a payment invoice. Midtrans Snap is used when
-// MIDTRANS_SERVER_KEY is set, Tripay QRIS when its credentials are set, and a
-// local demo invoice otherwise.
+// MIDTRANS_SERVER_KEY is set, Tripay QRIS when its credentials are set, and
+// otherwise the owner's manual GoPay QR (GOPAY_QRIS). No demo/mock mode exists.
 //
 // Env vars:
 //   GOPAY_QRIS           - owner's GoPay QRIS payload (manual QR mode)
@@ -15,7 +15,6 @@
 //   TRIPAY_METHOD        - optional channel code, default QRIS
 //   PUBLIC_URL           - optional site origin for callback/return URLs
 //   IDR_PER_USD          - optional IDR conversion, default 16500
-//   (empty credentials -> mock mode: payment succeeds via the simulate button)
 
 const crypto = require('crypto');
 const { pack, getQuota, planAmount } = require('./lib');
@@ -167,14 +166,11 @@ async function handler(req, res) {
       expires_at: d.expired_time ? d.expired_time * 1000 : Date.now() + 3600 * 1000
     };
   } else {
-    // --- mock mode (no gateway credentials yet) ----------------------------
-    invoice = {
-      mode: 'mock', ref, plan, amount,
-      checkout_url: '/payment.html?ref=' + encodeURIComponent(ref),
-      qr_url: null,
-      payment_name: 'QRIS (mock)',
-      expires_at: Date.now() + 3600 * 1000
-    };
+    res.status(503).json({
+      error: 'payment_unavailable',
+      message: 'No payment method is configured yet. Set GOPAY_QRIS (manual QR) or Midtrans/Tripay credentials.'
+    });
+    return;
   }
 
   // remember the pending invoice on the client so the page can poll it

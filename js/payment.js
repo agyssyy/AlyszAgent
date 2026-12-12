@@ -1,20 +1,18 @@
 // js/payment.js — checkout flow for AlyszAgent Pro/Max.
-// Works in mock mode (no Tripay credentials) and real mode (Tripay QRIS).
+// Manual GoPay QR, Midtrans Snap or Tripay QRIS, depending on the server config.
 (function () {
   var params = new URLSearchParams(location.search);
   var ref = params.get('ref');
   var reference = params.get('reference');
   var planParam = params.get('plan');
-  var isMock = params.get('mock') === '1';
 
-  if (ref) showInvoice(ref, reference, planParam, isMock);
+  if (ref) showInvoice(ref, reference, planParam);
   else pollStatus();
 
   function statusUrl(q) {
     var p = new URLSearchParams();
     if (q && q.ref) p.set('ref', q.ref);
     if (q && q.reference) p.set('reference', q.reference);
-    if (q && q.mock) p.set('mock', '1');
     if (q && q.auto) p.set('auto', '1');
     if (q && q.code) p.set('code', q.code);
     var s = p.toString();
@@ -101,8 +99,7 @@
         return;
       }
 
-      if (d.mode === 'mock') showMockPayment(d, plan);
-      else if (d.mode === 'manual') showManualPayment(d, plan);
+      if (d.mode === 'manual') showManualPayment(d, plan);
       else showPayment(d, plan);
     } catch (e) {
       showErr('Network error: ' + e.message);
@@ -110,12 +107,6 @@
     }
   }
   window.checkout = checkout;
-
-  function showMockPayment(d, plan) {
-    showOk('Mock mode: invoice <code>' + d.ref + '</code> created (' + rupiah(d.amount) + '). ' +
-      'Set <code>TRIPAY_API_KEY</code> in Vercel to enable real QRIS. ' +
-      '<button class="cta" style="margin-top:1rem" onclick="simulatePaid(\'' + d.ref + '\',\'' + plan + '\')">Simulate Payment (test)</button>');
-  }
 
   // Manual GoPay QR: show the owner's QRIS, the exact amount to send, and an
   // approval-code box. The page keeps polling so Pro can appear on its own
@@ -197,26 +188,11 @@
     }, 5000);
   }
 
-  // Test helper: mock mode only (no Tripay credentials configured).
-  async function simulatePaid(invoiceRef, plan) {
-    try {
-      var r = await fetch(statusUrl({ ref: invoiceRef, mock: true }), { credentials: 'include', cache: 'no-store' });
-      var d = await r.json();
-      if (d.pro) {
-        showProBadge(d.plan);
-        showOk('✓ Simulation succeeded! <a href="/">Start chatting →</a>');
-      } else {
-        showErr('Simulation failed: invoice not found.');
-      }
-    } catch (e) { showErr('Simulation failed: ' + e.message); }
-  }
-  window.simulatePaid = simulatePaid;
-
   // Back from Tripay: the return_url carries the ref.
-  function showInvoice(invoiceRef, referenceId, plan, mock) {
+  function showInvoice(invoiceRef, referenceId) {
     showOk('Invoice <code>' + invoiceRef + '</code> is being processed. ' +
       'If you already paid, wait a few seconds…');
-    pollStatus({ ref: invoiceRef, reference: referenceId, mock: mock || isMock });
+    pollStatus({ ref: invoiceRef, reference: referenceId });
   }
 
 })();

@@ -3,8 +3,6 @@
 // (verified against the payment gateway's API, never trusted from the
 // browser), Pro is granted here because the webhook cannot set the buyer's
 // cookie.
-// In mock mode (no gateway credentials) ?mock=1 with a matching pending
-// invoice is accepted, since there is no real payment to verify.
 // In manual QR mode ?code=<approval code> redeems an owner-signed code, and
 // ?auto=1 lets the optional IMAP receipt-watcher match the amount on its own.
 const { getQuota, saveQuota, freeQuota, grantedPro, unpack, pack, planFromRef, checkApproveCode } = require('./lib');
@@ -45,7 +43,6 @@ module.exports = async function (req, res) {
   const url = new URL(req.url || '/', 'http://localhost');
   const ref = url.searchParams.get('ref') || '';
   const reference = url.searchParams.get('reference') || '';
-  const mock = url.searchParams.get('mock') === '1';
   const code = url.searchParams.get('code') || '';
   const auto = url.searchParams.get('auto') === '1';
 
@@ -68,8 +65,6 @@ module.exports = async function (req, res) {
       } else if (auto && imap.enabled()) {
         // Receipt email matched by exact amount + time window.
         verified = await imap.checkInbox(ref).catch(() => false);
-      } else if (!API_KEY && mock) {
-        verified = true; // mock mode only
       }
       if (verified) {
         pack('alagent_pro', { pro: true, plan: grantedPlan, exp: grantedExp, ref }, res, PRO_DAYS + 2);
