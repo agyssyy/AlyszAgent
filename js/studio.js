@@ -16,7 +16,7 @@
     modelsUrl: '/zen/v1/models'
   };
   const PUBLIC_MODELS_URL = '/api/zen?path=v1/models';
-  const AL_EMBEDDED = ["beam-1.0-contributor","deepseek-v4.1-flash","deepseek-v4.1-flash-1017","ergo-1.0","exaone-v2.5","gemini-3.8-flash","gpt-6-luna","Mercury-3","minimax-m3.1-flash","muse-ember-1.1","nemotron-3.5-super-vl","sensenova-6.8-flash","solar-mini-4.5","subq-savant-1.4"];
+  const AL_EMBEDDED = ["beam-1.0-contributor","deepseek-v4.1-flash","deepseek-v4.1-flash-1017","ergo-1.0","gemini-3.8-flash","gpt-6-luna","Mercury-3","minimax-m3.1-flash","nemotron-3.5-super-vl","subq-savant-1.4"];
   const ZEN_FALLBACK = 'deepseek-v4.1-flash-1017';
   let ZEN_MODELS = AL_EMBEDDED.slice();
   const state = { model: ZEN_FALLBACK };
