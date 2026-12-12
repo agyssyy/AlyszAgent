@@ -834,9 +834,8 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
 /* scattered-dot star, a background layer behind the hero text */
 .hero{overflow:clip}
 .hero > *:not(.hero-spark){position:relative;z-index:1}
-.hero-spark{position:absolute;z-index:0;left:2.5%;top:50%;transform:translateY(-50%);width:95%;aspect-ratio:1;pointer-events:none}
+.hero-spark{position:absolute;z-index:0;top:0;left:0;pointer-events:none}
 #heroSpark{display:block;width:100%;height:100%}
-@media (max-width:1180px){.hero-spark{left:1%;width:96%}}
 
 /* code mode: chat on the left, app on the right */
 .st-chat-only.is-split{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"h h" "m w" "b b" "c c"}

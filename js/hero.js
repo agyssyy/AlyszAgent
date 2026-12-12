@@ -342,24 +342,36 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
 /* a dense halftone star behind the hero, blinking as a wave from the left */
 (function star() {
   const cv = document.getElementById('heroSpark');
-  if (!cv) return;
+  const wrap = document.getElementById('heroSparkWrap');
+  if (!cv || !wrap) return;
   const ctx = cv.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let dots = [], W = 0, H = 0, raf = 0, visible = true, start = 0;
 
   function build() {
-    const rect = cv.getBoundingClientRect();
-    if (!rect.width) return;
+    const brand = document.querySelector('.brand');
+    const note = document.querySelector('.hero-note') || document.querySelector('.hero');
+    if (!brand || !note) return;
+    const vw = document.documentElement.clientWidth;
+    const top = brand.getBoundingClientRect().top + window.scrollY;
+    const bottom = note.getBoundingClientRect().bottom + window.scrollY;
+    const left = Math.round(vw * 0.025);
+    const width = Math.round(vw * 0.95);
+    const height = Math.max(240, Math.round(bottom - top));
+    wrap.style.left = left + 'px';
+    wrap.style.top = Math.round(top) + 'px';
+    wrap.style.width = width + 'px';
+    wrap.style.height = height + 'px';
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = rect.width; H = rect.height;
+    W = width; H = height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cx = W / 2, cy = H / 2, R = W * 0.475, r = R * 0.193;
+    const cx = W / 2, cy = H / 2, Rx = W * 0.475, Ry = H * 0.475;
     const pts = [];
     for (let i = 0; i < 8; i++) {
       const a = -Math.PI / 2 + i * Math.PI / 4;
-      const rad = i % 2 ? r : R;
-      pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+      const f = i % 2 ? 0.193 : 1;
+      pts.push([cx + Math.cos(a) * Rx * f, cy + Math.sin(a) * Ry * f]);
     }
     const inside = (x, y) => {
       let hit = false;
@@ -371,14 +383,14 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
     };
     let seed = 20261212;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const step = 2.95;
+    const step = 2.6;
     dots = [];
-    for (let gy = cy - R; gy <= cy + R; gy += step) {
-      for (let gx = cx - R; gx <= cx + R; gx += step) {
+    for (let gy = cy - Ry; gy <= cy + Ry; gy += step) {
+      for (let gx = cx - Rx; gx <= cx + Rx; gx += step) {
         const x = gx + (rnd() - 0.5) * step * 0.7;
         const y = gy + (rnd() - 0.5) * step * 0.7;
         if (!inside(x, y)) continue;
-        dots.push({ x, y, s: 1.55 + rnd() * 0.8, ph: (x / W) * 0.9 + rnd() * 0.1 });
+        dots.push({ x, y, s: 1.7 + rnd() * 0.9, ph: (x / W) * 0.9 + rnd() * 0.1 });
       }
     }
     paint(performance.now());
@@ -418,7 +430,10 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
     }, { threshold: 0 }).observe(cv);
   }
   let rz = 0;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { build(); play(); }, 160); });
+  const rebuild = () => { build(); play(); };
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(rebuild, 160); });
+  addEventListener('load', () => setTimeout(rebuild, 120));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(rebuild, 60));
 })();
 
 /* gsap entrance for the window only (cards use their own reveal) */
