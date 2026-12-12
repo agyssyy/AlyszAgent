@@ -354,6 +354,19 @@
     return out;
   }
 
+  // A reply cut off mid-file still holds most of a working page: close the
+  // dangling fence / html tags so the files parse instead of being thrown away.
+  function closeTruncated(text) {
+    let t = String(text || '');
+    const fences = (t.match(/```/g) || []).length;
+    if (fences % 2) t += '\n```';
+    if (/<!doctype html|<html[\s>]/i.test(t) && !/<\/html>/i.test(t)) {
+      if (!/<\/body>/i.test(t)) t += '\n</body>';
+      t += '\n</html>';
+    }
+    return t;
+  }
+
   function parseProject(text) {
     const out = splitBlocks(text);
     if (out.files.length) { out.files = explodeHtml(out.files); return out; }
@@ -390,7 +403,12 @@
     if (!files.length) return { html: renderLite(text), files: [] };
     const lead = files[0].before;
     let html = renderPlan(lead);
-    html += '<div class="cb-bar"><span class="cb-bar-n">' + files.length + (files.length === 1 ? ' file' : ' files') + ' ready</span>' +
+    const page = files.find(f => /\.html?$/i.test(f.file));
+    const bits = [files.length + (files.length === 1 ? ' file' : ' files')];
+    if (files.some(f => /\.css$/i.test(f.file))) bits.push('styles');
+    if (files.some(f => /\.(?:m?js|jsx)$/i.test(f.file))) bits.push('scripts');
+    if (page) bits.push('preview ready');
+    html += '<div class="cb-bar"><span class="cb-bar-n">' + esc(bits.join(' \u00b7 ')) + '</span>' +
       '<span class="cb-bar-a"><button type="button" data-zip>Download .zip</button>' +
       (files.some(f => /\.html?$/i.test(f.file)) ? '<button type="button" data-prev>Preview</button>' : '') +
       '</span></div>';
@@ -401,6 +419,7 @@
         '<span class="cb-file-n">' + esc(name) + '</span>' +
         '<span class="cb-file-a">' +
         '<button type="button" data-copy="' + i + '">Copy</button>' +
+        '<button type="button" data-open="' + i + '">Open</button>' +
         '<button type="button" data-dl="' + i + '">Save</button>' +
         '</span></div><pre><code>' + esc(f.code) + '</code></pre></div>';
     });
@@ -552,6 +571,16 @@
         const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
         window.open(url, '_blank', 'noopener');
         setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+    });
+    bubble.querySelectorAll('[data-open]').forEach(b => {
+      b.addEventListener('click', () => {
+        const f = out.files[+b.dataset.open];
+        if (!f) return;
+        wsIngest(text);
+        wsOpen(f.file);
+        wsView('code');
+        if (mode !== 'code') { mode = 'code'; sway(false); }
       });
     });
     bubble.querySelectorAll('[data-dl]').forEach(b => {
@@ -911,7 +940,7 @@
     wsStatus('Thinking\u2026');
     node.meta.appendChild(st);
     const stT = st.querySelector('.st-st-t'), stTime = st.querySelector('.st-st-time');
-    let sawText = false, statusKind = 'run', thinkChars = 0;
+    let sawText = false, statusKind = 'run', thinkChars = 0, finish = '';
     const clock = setInterval(() => { stTime.textContent = Math.round((Date.now() - t0) / 1000) + 's'; }, 500);
     busy = true; $('stSend').textContent = 'Stop';
     ctrl = new AbortController();
@@ -979,7 +1008,7 @@
       }
 
       const readStream = async () => {
-        text = '';
+        text = ''; finish = '';
         const reader = res.body.getReader();
         const dec = new TextDecoder();
         let buf = '';
@@ -999,6 +1028,7 @@
             if (chunk.error) throw new Error((chunk.error.message || JSON.stringify(chunk.error)).slice(0, 300));
             const ch = Array.isArray(chunk.choices) && chunk.choices[0];
             if (!ch) continue;
+            if (ch.finish_reason) finish = ch.finish_reason;
             const d = ch.delta || {};
             const part = typeof d.content === 'string' && d.content ? d.content :
               (ch.message && typeof ch.message.content === 'string' && ch.message.content ? ch.message.content : '');
@@ -1050,7 +1080,11 @@
         }
       }
       if (servedFallback) node.meta.textContent = labelOf(servedFallback) + ' \u00b7 AlyszAgent';
-      if (codeMode && trimmed) { mountCode(node.bubble, trimmed); wsIngest(trimmed); }
+      const cutOff = finish === 'length' && !!trimmed;
+      if (codeMode && trimmed) {
+        const finalText = finish === 'length' ? closeTruncated(trimmed) : trimmed;
+        mountCode(node.bubble, finalText); wsIngest(finalText);
+      }
       else {
         const got = trimmed ? wsIngest(trimmed) : 0;
         if (got) {
@@ -1062,6 +1096,8 @@
             '<p class="st-note">This model may be busy or may need a moment to warm up \u2014 the message was sent twice.</p>');
         }
       }
+      if (cutOff) node.bubble.insertAdjacentHTML('beforeend',
+        '<p class="st-note">The answer hit the length limit, so it may be cut off. Ask \u201ccontinue\u201d to finish it, or say \u201cbikin lebih ringkas\u201d for a smaller build.</p>');
       if (servedFallback && trimmed) node.bubble.insertAdjacentHTML('beforeend',
         '<p class="st-note">' + esc(labelOf(state.model)) + ' is not available on this deployment yet \u2014 answered by ' + esc(labelOf(servedFallback)) + '.</p>');
       statusKind = 'ok';
