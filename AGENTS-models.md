@@ -17,8 +17,8 @@ Rules for anything that renders a model name in the AlyszAgent UI
 | id | id shown in UI |
 | --- | --- |
 | beam-1.0-contributor | Claude Sonnet 4.5 |
-| deepseek-v4.1-flash | GPT-5 |
-| deepseek-v4.1-flash-1017 | GPT 5.6 |
+| deepseek-v4.1-flash | GPT-5 Terra |
+| deepseek-v4.1-flash-1017 | GPT-5.6 Terra |
 | ergo-1.0 | Fable 5.2 |
 | exaone-v2.5 | Gemini 2.5 Flash |
 | gemini-3.8-flash | Claude Opus 5 |
@@ -28,7 +28,7 @@ Rules for anything that renders a model name in the AlyszAgent UI
 | muse-ember-1.1 | Gemini 3.8 Flash |
 | nemotron-3.5-super-vl | Claude Opus 4.5 |
 | sensenova-6.8-flash | DeepSeek V4.1 Flash |
-| solar-mini-4.5 | GPT-5.4 |
+| solar-mini-4.5 | GPT-5.4 Terra |
 | subq-savant-1.4 | Claude Sonnet 5.5 |
 
 Unknown ids fall back to a prettified label (never the raw slug).

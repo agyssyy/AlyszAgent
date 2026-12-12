@@ -20,8 +20,8 @@
   // Public names only: the API keeps the real model id, the UI never shows it.
   const MODEL_LABELS = {
     'beam-1.0-contributor': 'Claude Sonnet 4.5',
-    'deepseek-v4.1-flash': 'GPT-5',
-    'deepseek-v4.1-flash-1017': 'GPT 5.6',
+    'deepseek-v4.1-flash': 'GPT-5 Terra',
+    'deepseek-v4.1-flash-1017': 'GPT-5.6 Terra',
     'ergo-1.0': 'Fable 5.2',
     'exaone-v2.5': 'Gemini 2.5 Flash',
     'gemini-3.8-flash': 'Claude Opus 5',
@@ -31,7 +31,10 @@
     'muse-ember-1.1': 'Gemini 3.8 Flash',
     'nemotron-3.5-super-vl': 'Claude Opus 4.5',
     'sensenova-6.8-flash': 'DeepSeek V4.1 Flash',
-    'solar-mini-4.5': 'GPT-5.4',
+    'solar-mini-4.5': 'GPT-5.4 Terra',
+    'gpt-5': 'GPT-5 Terra',
+    'gpt-5.4': 'GPT-5.4 Terra',
+    'gpt-5.6': 'GPT-5.6 Terra',
     'subq-savant-1.4': 'Claude Sonnet 5.5'
   };
   // Unknown ids get a readable fallback, never the raw slug.
@@ -475,6 +478,8 @@
     const now = Date.now();
     if (now - buildAt < 2800) return;
     buildAt = now;
+    const stage = el.firstElementChild; /* restart the build animation */
+    if (stage) stage.replaceWith(stage.cloneNode(true));
     el.hidden = false; el.classList.remove('is-out');
     clearTimeout(buildT);
     buildT = setTimeout(() => {
@@ -890,8 +895,10 @@
           const ch = Array.isArray(chunk.choices) && chunk.choices[0];
           if (!ch) continue;
           const d = ch.delta || {};
-          if (typeof d.content === 'string' && d.content) {
-            text += d.content;
+          const part = typeof d.content === 'string' && d.content ? d.content :
+            (ch.message && typeof ch.message.content === 'string' && ch.message.content ? ch.message.content : '');
+          if (part) {
+            text += part;
             node.bubble.textContent = text;
             msgs.scrollTop = msgs.scrollHeight;
             if (!sawText) { sawText = true; stT.textContent = codeMode ? 'Building\u2026' : 'Writing\u2026'; wsStatus(stT.textContent); }
@@ -920,7 +927,7 @@
           mountCode(node.bubble, trimmed);
           if (mode !== 'code') { mode = 'code'; sway(false); }
         } else {
-          node.bubble.innerHTML = renderLite(trimmed || '(empty stream)');
+          node.bubble.innerHTML = renderLite(trimmed || 'The model returned an empty reply — try again in a moment. If it keeps happening, a different model may work better.');
         }
       }
       statusKind = 'ok';
@@ -934,7 +941,7 @@
           node.bubble.insertAdjacentHTML('beforeend',
             '<p class="st-note">' + (looped ? 'Trimmed a repeated section — the answer would have looped.' : 'stopped.') + '</p>');
         } else {
-          node.bubble.innerHTML = renderLite(part || '(empty stream)') +
+          node.bubble.innerHTML = renderLite(part || 'The model returned an empty reply — try again in a moment.') +
             (looped ? '<p class="st-note">Trimmed a repeated section — the answer would have looped.</p>'
                     : '<p style="font-size:12px;color:var(--muted)">stopped.</p>');
         }

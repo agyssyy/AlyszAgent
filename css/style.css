@@ -791,6 +791,7 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
   position:absolute;inset:0;z-index:15;display:grid;place-items:center;pointer-events:none;
   background:rgba(255,255,255,.97);opacity:1;transition:opacity .3s var(--ease);
 }
+.st-build[hidden]{display:none}
 .st-build.is-out{opacity:0}
 .sb-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;width:236px}
 .sb-cloud{position:relative;width:112px;animation:sbBob 3s ease-in-out infinite}
