@@ -371,14 +371,14 @@ if (new URLSearchParams(location.search).get('claim') === 'expired') {
     };
     let seed = 20261212;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const step = 4.2;
+    const step = 2.95;
     dots = [];
     for (let gy = cy - R; gy <= cy + R; gy += step) {
       for (let gx = cx - R; gx <= cx + R; gx += step) {
         const x = gx + (rnd() - 0.5) * step * 0.7;
         const y = gy + (rnd() - 0.5) * step * 0.7;
         if (!inside(x, y)) continue;
-        dots.push({ x, y, s: 1.35 + rnd() * 0.8, ph: (x / W) * 0.9 + rnd() * 0.1 });
+        dots.push({ x, y, s: 1.55 + rnd() * 0.8, ph: (x / W) * 0.9 + rnd() * 0.1 });
       }
     }
     paint(performance.now());
