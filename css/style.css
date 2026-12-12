@@ -310,6 +310,7 @@ section{position:relative}
   font-size:12.5px;color:var(--muted);
 }
 .footer .brand-inline{font:600 14px var(--display);color:var(--ink)}
+.footer-ver{font:10.5px var(--mono);letter-spacing:.05em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px;white-space:nowrap}
 
 /* --------------------------------------------------------------------------
    Docs sheet
