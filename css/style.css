@@ -683,6 +683,7 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
 .st-msg.is-code{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:flex-start;max-width:100%;width:100%}
 .st-msg.is-code > div{min-width:0;width:auto}
 .st-msg.is-code .st-bub{width:100%;max-width:100%;min-width:0;overflow:hidden}
+.cb-intro{font-size:12.5px;line-height:1.65;color:var(--text-dim);margin:0 0 10px}
 .cb-plan{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px 14px}
 .cb-plan-h{display:flex;align-items:center;gap:7px;font:600 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
 .cb-dot{width:6px;height:6px;border-radius:50%;background:var(--ink);animation:cbPulse 1.6s var(--ease) infinite}

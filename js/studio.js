@@ -80,19 +80,18 @@
     };
   }
   const CODE_HINT = [
-    'The user is in Code mode.',
-    'When they ask you to build, change or write something, answer in exactly this shape:',
-    "the word Plan:, then 3 to 6 short numbered lines (1. ... 2. ...), each under 12 words;",
-    'then one fenced block per file, where the first line inside the block is a comment with the path:',
-    '// file: src/example.js (use # for Python and shell, -- for SQL).',
-    'Put the complete file content after that line, one block per file, with no prose between or after the blocks.',
-    'If the request is only a question, answer normally without files.'
+    'Code mode. You are a builder: you produce complete file contents, never excuses.',
+    'Do not ask a clarifying question when the request is understandable - pick sensible defaults and build it now.',
+    'Never say you cannot create websites, files or apps, and never offer to hand over code for the user to open instead. Writing the files is exactly your job.',
+    "Start with Plan:, then 3 to 6 numbered lines, each under 12 words.",
+    'Then one fenced block per file: the first line inside the block must be a comment with the path, // file: path (use # for Python and shell, -- for SQL), followed by the complete file content.',
+    'Use real, runnable code with no placeholders, no ellipses, and no prose between or after the blocks.',
+    'If the user only asks a question, answer normally without files.'
   ].join(' ');
 
   function prepareZen(messages) {
     const recent = messages.slice(-16);
-    const full = [{ role: 'system', content: SYSTEM }];
-    if (mode === 'code') full.push({ role: 'system', content: CODE_HINT });
+    const full = [{ role: 'system', content: mode === 'code' ? SYSTEM + ' ' + CODE_HINT : SYSTEM }];
     full.push(...recent);
     return {
       url: PROVIDER.baseUrl + '/zen/v1/chat/completions',
@@ -149,9 +148,10 @@
     let m, last = 0, trailer = '';
     while ((m = re.exec(text))) {
       const before = text.slice(last, m.index);
-      const lang = (m[1] || '').trim().split(/\s+/)[0] || '';
+      const info = (m[1] || '').trim().split(/\s+/).filter(Boolean);
+      const lang = info[0] || '';
       let body = m[2];
-      let file = '';
+      let file = info.slice(1).find(x => /[.\/]/.test(x) && !/^\d/.test(x)) || '';
       const first = body.split('\n', 1)[0] || '';
       const fm = /^\s*(?:\/\/|#|--|<!--)\s*file:\s*(.+?)\s*(?:-->)?\s*$/.exec(first);
       if (fm) { file = fm[1]; body = body.slice(first.length + 1); }
@@ -163,15 +163,19 @@
   }
 
   function renderPlan(lead) {
-    const m = /plan:\s*([\s\S]*)/i.exec(lead);
-    if (!m) return lead.trim() ? renderLite(lead.trim()) : '';
-    const steps = m[1].split('\n')
-      .map(l => l.trim())
-      .filter(l => /^\d+[.)]\s+/.test(l))
-      .map(l => l.replace(/^\d+[.)]\s+/, ''));
-    if (!steps.length) return renderLite(lead.trim());
-    return '<div class="cb-plan"><p class="cb-plan-h"><span class="cb-dot"></span>Plan</p><ol>' +
-      steps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></div>';
+    const steps = [], intro = [];
+    lead.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+      const t = l.replace(/^plan:\s*/i, '');
+      if (/^\d+[.)]\s+/.test(t)) steps.push(t.replace(/^\d+[.)]\s+/, ''));
+      else if (t) intro.push(t);
+    });
+    let html = '';
+    if (intro.length) html += '<p class="cb-intro">' + esc(intro.join(' ')) + '</p>';
+    if (steps.length >= 2) {
+      html += '<div class="cb-plan"><p class="cb-plan-h"><span class="cb-dot"></span>Plan</p><ol>' +
+        steps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></div>';
+    }
+    return html;
   }
 
   function renderCode(text) {
