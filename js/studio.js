@@ -102,7 +102,10 @@
     'You handle 60+ languages and stacks - html, css, scss, js, ts, jsx, tsx, vue, svelte, astro, python, ruby, php, java, kotlin, swift, go, rust, c, c++, c#, f#, r, julia, lua, perl, shell, powershell, sql, graphql, prisma, dockerfile, make, terraform, dart, scala, clojure, elixir, erlang, haskell, elm, nim, zig, solidity, wasm, latex and more - so match the language the task actually needs.',
     'Every build is a fresh commission: invent a new brand name, tagline, copy and visual identity for it. Never reuse a name, palette, or section order from an earlier answer, even when the request sounds familiar.',
     'Vary the design itself: pick a layout that fits this brief (editorial, brutalist, minimal, playful, luxury...) rather than the same hero-cards-footer skeleton every time.',
-    'Vary the imagery: do not paste the same stock photo links over and over. Prefer art generated in the file itself - CSS gradients, inline SVG illustrations, geometric shapes, type-driven composition - and if you use photos, use a different source and a unique query/seed per build.',
+    'Vary the imagery: do not paste the same stock photo links over and over.',
+    'When the site needs product or people imagery, use real photographs, never emoji, icon fonts or small SVG pictograms as product images. Icons are only for UI chrome (nav, buttons, small decorations).',
+    'Photo sources that hotlink reliably: https://images.unsplash.com/photo-<id>?w=1200&q=80 (pick a different photo id per build) or https://picsum.photos/seed/<unique-word>/1200/800. Avoid source.unsplash.com and loremflickr - they are dead. Add width/height, loading="lazy" and a descriptive alt on every img.',
+    'If a photo URL might not resolve, layer a CSS gradient background behind it so the section still looks finished.',
     'If the user only asks a question, answer normally without files.'
   ].join(' ');
   // Random creative seed per request: same prompt twice should not give the same site.
@@ -110,7 +113,7 @@
     mood: ['quiet luxury', 'editorial', 'brutalist', 'playful', 'organic', 'retro-futuristic', 'technical', 'warm minimal', 'bold maximal'],
     palette: ['warm sand + ink', 'deep forest + cream', 'electric cobalt + off-white', 'terracotta + charcoal', 'sage + chalk', 'burgundy + butter', 'monochrome + one hot accent', 'midnight + mint', 'clay + sky'],
     layout: ['asymmetric editorial grid', 'full-bleed type hero', 'split-screen', 'stacked cards with big numbers', 'sidebar nav + dense content', 'oversized serif headline', 'bento grid', 'horizontal scroll sections'],
-    image: ['inline SVG product illustration', 'CSS gradient art', 'geometric shapes', 'type-only with texture', 'duotone photo treatment', 'hand-drawn SVG doodles']
+    image: ['real photography with a duotone overlay', 'real photography, editorial crop', 'real photography on a bold color block', 'real photography with grain texture', 'photo grid mixed with big type', 'hero photo plus CSS gradient art']
   };
   const pickOne = a => a[Math.floor(Math.random() * a.length)];
   function codeSeed() {
