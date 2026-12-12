@@ -99,6 +99,8 @@
     'Then one fenced block per file: the first line inside the block must be a comment with the path, // file: path (use # for Python and shell, -- for SQL), followed by the complete file content.',
     'Use real, runnable code with no placeholders, no ellipses, and no prose between or after the blocks.',
     'Split a project into the files it needs instead of cramming everything into one file, unless the user asks for a single file.',
+    'Multi-file builds must be wired together for real: pages link each other with relative hrefs, index.html loads the shared style.css and script.js with relative src paths, JS imports what it uses (import/export or <script src>), data lives in its own file and is fetched or imported by the code that shows it, and every id/class/selector the JS touches exists in the HTML and CSS.',
+    'No dummy, fake or decorative files: never ship an empty file just to fill the tree, never duplicate the same content across files, never reference a file or asset you did not also write in this answer.',
     'You handle 60+ languages and stacks - html, css, scss, js, ts, jsx, tsx, vue, svelte, astro, python, ruby, php, java, kotlin, swift, go, rust, c, c++, c#, f#, r, julia, lua, perl, shell, powershell, sql, graphql, prisma, dockerfile, make, terraform, dart, scala, clojure, elixir, erlang, haskell, elm, nim, zig, solidity, wasm, latex and more - so match the language the task actually needs.',
     'Every build is a fresh commission: invent a new brand name, tagline, copy and visual identity for it. Never reuse a name, palette, or section order from an earlier answer, even when the request sounds familiar.',
     'Vary the design itself: pick a layout that fits this brief (editorial, brutalist, minimal, playful, luxury...) rather than the same hero-cards-footer skeleton every time.',
@@ -115,6 +117,13 @@
     .then(r => r.ok ? r.text() : '')
     .then(t => { WEB_SKILL = (t || '').trim().slice(0, 4000); })
     .catch(() => {});
+  // Bogus-path guard: the model is told to never reference unwritten files,
+  // but a stray link still happens - drop any file://... path from a reply
+  // unless that file was written in the same answer.
+  function cleanPaths(text, written) {
+    const known = new Set((written || []).map(p => p.replace(/^\.?\//, '')));
+    return String(text || '').replace(/file:\/\/([^\s)"'<>`]+)/g, (m, p) => known.has(p.replace(/^\.?\//, '')) ? m : '');
+  }
   // Random creative seed per request: same prompt twice should not give the same site.
   const SEED = {
     mood: ['quiet luxury', 'editorial', 'brutalist', 'playful', 'organic', 'retro-futuristic', 'technical', 'warm minimal', 'bold maximal'],
@@ -803,10 +812,46 @@
     const { files } = parseProject(text);
     if (!files.length) { wsNote(text); return 0; }
     files.forEach(f => wsFiles.set(f.file, { code: f.code, lang: f.lang }));
-    wsNote(files[0].before);
+    const missing = danglingRefs(files);
+    wsNote(files[0].before + (missing.length
+      ? '\n\n> Linked but not written: ' + missing.slice(0, 6).join(', ') + '. Ask for them if you want the build to run end to end.'
+      : ''));
     wsOpen(files[0].file);
     wsView('code');
     return files.length;
+  }
+
+  // Cross-file check: relative href/src/url()/import paths that point at a
+  // file which was not written in this answer. Catches "wired together" claims
+  // that are only half true.
+  function danglingRefs(files) {
+    const known = new Set(files.map(f => f.file.replace(/^\.?\//, '')));
+    const out = new Set();
+    const check = (from, ref) => {
+      const r = String(ref || '').split('#')[0].split('?')[0].trim();
+      if (!r || /^(?:[a-z]+:|\/\/|#)/i.test(r) || r.startsWith('data:')) return;
+      const dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/') + 1) : '';
+      const p = r.replace(/^\.\//, '');
+      const full = p.startsWith('/') ? p.slice(1) : dir + p;
+      if (!known.has(full)) out.add(r);
+    };
+    files.forEach(f => {
+      const code = f.code || '';
+      if (/html?$/i.test(f.file)) {
+        const re = /(?:href|src)\s*=\s*["']([^"']+)["']/gi;
+        let m;
+        while ((m = re.exec(code))) check(f.file, m[1]);
+      } else if (/css$/i.test(f.file)) {
+        const re = /url\(\s*["']?([^"')]+)["']?\s*\)/gi;
+        let m;
+        while ((m = re.exec(code))) check(f.file, m[1]);
+      } else if (/\.(?:m?js|jsx|tsx?|vue|svelte)$/i.test(f.file)) {
+        const re = /(?:import|export)[^"'`]*?from\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)|import\s+["']([^"']+)["']/g;
+        let m;
+        while ((m = re.exec(code))) check(f.file, m[1] || m[2] || m[3]);
+      }
+    });
+    return [...out];
   }
 
   function wsDownload(name, code) {
