@@ -514,6 +514,12 @@ section{position:relative}
   padding:11px 13px;border-radius:11px;border:1px solid var(--line-strong);
   font:14px/1.5 var(--sans);background:var(--paper);
   transition:background .2s,border-color .2s,box-shadow .2s;
+  /* 16px stops mobile browsers from zooming the page when the field focuses */
+  font-size:16px;
+}
+@media (min-width:701px){
+  .st-composer textarea{font-size:14px}
+  .st-composer textarea.is-code{font:12.5px/1.6 var(--mono)}
 }
 .st-composer textarea::placeholder{color:var(--muted)}
 .st-composer textarea:focus{outline:none;border-color:var(--ink);background:#fff;box-shadow:0 0 0 3px rgba(16,5,77,.07)}
@@ -645,7 +651,6 @@ section{position:relative}
 .st-bar-btn.is-on{color:var(--ink);font-weight:600}
 .st-bar-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.st-bar-ind{transition:none}}
-.st-composer textarea.is-code{font:12.5px/1.6 var(--mono)}
 
 /* press/tap polish: no blue flash, no jitter */
 button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}

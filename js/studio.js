@@ -1267,7 +1267,7 @@
     const eye = document.querySelector('.st-eyebrow'), head = document.querySelector('.st-h2');
     if (eye) eye.textContent = isCode ? 'Workspace' : 'Chat';
     if (head) head.textContent = isCode ? 'Build and preview.' : 'Ask, build, ship.';
-    if (isCode) { wsRefresh(); wsView(cwView); if (animate) playBuild(); }
+    if (isCode) { wsRefresh(); wsView(cwView); if (animate === true) playBuild(); }
   };
   barBtns.forEach(b => b.addEventListener('click', () => {
     if (b.dataset.mode === 'code' && mode !== 'code') cwView = 'code';
@@ -1276,7 +1276,6 @@
   sway();
   let swayT = 0;
   addEventListener('resize', () => { clearTimeout(swayT); swayT = setTimeout(() => sway(false), 120); });
-  addEventListener('resize', sway);
 
   const root = $('studio');
   let lastFocus = null;
