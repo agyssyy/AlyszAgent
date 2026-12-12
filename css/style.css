@@ -886,6 +886,7 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
   .st-chat-only.is-split .st-composer{display:none}
   .st-chat-only.is-split .st-chat-h{padding:12px 14px 8px}
   .st-chat-only.is-split .st-bar{margin:6px auto 10px}
+  .st-chat-only.is-split .cw-toolbar,.st-chat-only.is-split .cw-top,.st-chat-only.is-split .cw-editor,.st-chat-only.is-split .cw-foot{display:none}
   .cw-actions button{padding:5px 6px;font-size:9.5px}
   .cw-path{display:none}
 }
@@ -904,3 +905,7 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
 .st-intro-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:340px}
 .st-intro-chips button{border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:7px 12px;font:500 11px var(--sans);color:var(--ink);cursor:pointer;transition:background .16s var(--ease),border-color .16s var(--ease)}
 .st-intro-chips button:hover{background:var(--paper);border-color:var(--ink)}
+
+.cw-empty{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#FBFAFD}
+.cw-empty-ico{width:46px;height:46px;font-size:20px;color:var(--muted);border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;background:#fff}
+.cw-empty p{max-width:30ch;font-size:12.5px;line-height:1.65;color:var(--muted)}

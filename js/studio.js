@@ -271,9 +271,13 @@
     const out = splitBlocks(text);
     if (out.files.length) return out;
     const t = String(text || '');
-    const at = t.search(/<!doctype html/i) >= 0 ? t.search(/<!doctype html/i) : t.search(/<html[\s>]/i);
+    const dt = t.search(/<!doctype html/i);
+    const ht = t.search(/<html[\s>]/i);
+    const at = dt >= 0 ? dt : ht;
     if (at >= 0) {
-      return { files: [{ before: t.slice(0, at), lang: 'html', file: 'index.html', code: t.slice(at).trim() }], trailer: '' };
+      const code = t.slice(at).trim();
+      if (dt < 0 && (code.length < 120 || !/<\/html>/i.test(code))) return out;
+      return { files: [{ before: t.slice(0, at), lang: 'html', file: 'index.html', code }], trailer: '' };
     }
     return out;
   }
@@ -322,6 +326,15 @@
     return list.find(f => /(^|\/)index\.html?$/i.test(f.file)) ||
            list.find(f => /\.html?$/i.test(f.file)) || null;
   }
+  const STORE_SHIM = '<script>try{window.localStorage.getItem("__probe")}catch(e){' +
+    '(function(){var d={},mk=function(){return {getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},' +
+    'setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},' +
+    'key:function(i){var ks=Object.keys(d);return i>=0&&i<ks.length?ks[i]:null},length:0}};' +
+    'var s=mk();try{Object.defineProperty(s,"length",{get:function(){return Object.keys(d).length}})}catch(_){}' +
+    'try{Object.defineProperty(window,"localStorage",{configurable:true,value:s})}catch(_){}' +
+    'try{window.sessionStorage.getItem("__probe")}catch(e2){try{Object.defineProperty(window,"sessionStorage",{configurable:true,value:s})}catch(_){}}' +
+    '})()}try{window.sessionStorage.getItem("__probe")}catch(e3){}</script>';
+
   function composePreview(list) {
     const page = pageOf(list);
     if (!page) return '';
@@ -347,6 +360,11 @@
       const type = module ? ' type="module"' : '';
       return '<script' + type + '>\n' + f.code + '\n</script>';
     });
+    if (/<(?:head|body)[\s>]/i.test(html)) {
+      html = html.replace(/<(?:head|body)([^>]*)>/i, m => m + STORE_SHIM);
+    } else {
+      html = STORE_SHIM + html;
+    }
     return html;
   }
 
@@ -516,6 +534,7 @@
   let cwView = 'code';
   function wsView(v) {
     const hasPage = !!pageOf(wsList());
+    const narrow = matchMedia('(max-width:700px)').matches;
     if (v === 'prev' && !hasPage) v = 'code';
     cwView = v;
     document.querySelectorAll('#cwVtabs .cw-vtab').forEach(b => {
@@ -526,15 +545,17 @@
     const prevTab = document.querySelector('#cwVtabs [data-view="prev"]');
     if (prevTab) { prevTab.disabled = !hasPage; prevTab.title = hasPage ? '' : 'No website file yet'; }
     const main = document.querySelector('.cw-main');
-    if (main) main.classList.toggle('is-prev', v === 'prev');
-    if (v === 'prev') { const ed = $('cwEdit'); if (ed && document.activeElement === ed) ed.blur(); }
-    $('cwPrevPane').hidden = v !== 'prev';
-    if (v === 'prev') {
-      const html = composePreview(wsList());
-      const f = $('cwFrame');
-      if (html && f.getAttribute('srcdoc') !== html) f.srcdoc = html;
-      $('cwPath').textContent = wsList().length + ' files \u00b7 live preview';
-    } else wsPathLabel();
+    const showPrev = narrow ? true : v === 'prev';
+    if (main) main.classList.toggle('is-prev', showPrev);
+    if (showPrev && !narrow) { const ed = $('cwEdit'); if (ed && document.activeElement === ed) ed.blur(); }
+    const f = $('cwFrame'), emptyEl = $('cwEmpty');
+    const html = showPrev ? composePreview(wsList()) : '';
+    if (html && f.getAttribute('srcdoc') !== html) f.srcdoc = html;
+    f.hidden = !html;
+    if (emptyEl) emptyEl.hidden = !(showPrev && !html);
+    $('cwPrevPane').hidden = !showPrev;
+    if (showPrev && html) $('cwPath').textContent = wsList().length + ' files \u00b7 live preview';
+    else wsPathLabel();
   }
 
   function wsStatus(label, done) {
@@ -906,10 +927,18 @@
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
       if (e.name === 'AbortError') {
-        node.bubble.innerHTML = renderLite(text.trim()) +
-          (looped ? '<p class="st-note">Trimmed a repeated section — the answer would have looped.</p>'
-                  : '<p style="font-size:12px;color:var(--muted)">stopped.</p>');
-        if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
+        const part = text.trim();
+        if (part && /```|<!doctype html|<html[\s>]/i.test(part) && wsIngest(part)) {
+          mountCode(node.bubble, part);
+          if (mode !== 'code') { mode = 'code'; sway(false); }
+          node.bubble.insertAdjacentHTML('beforeend',
+            '<p class="st-note">' + (looped ? 'Trimmed a repeated section — the answer would have looped.' : 'stopped.') + '</p>');
+        } else {
+          node.bubble.innerHTML = renderLite(part || '(empty stream)') +
+            (looped ? '<p class="st-note">Trimmed a repeated section — the answer would have looped.</p>'
+                    : '<p style="font-size:12px;color:var(--muted)">stopped.</p>');
+        }
+        if (part) convo.push({ role: 'assistant', content: part }); else convo.pop();
       } else if (e instanceof TypeError || /fetch|load failed|network|blocked|refused/i.test(e.message || '')) {
         node.bubble.innerHTML = `<p><b>Request blocked by the browser.</b></p><p>The gateway answers without CORS headers, so a standalone file cannot read the reply. This build must be served with its relay, or the provider must change.</p>`;
         convo.pop();
