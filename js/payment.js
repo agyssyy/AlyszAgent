@@ -14,7 +14,7 @@
       var d = await r.json();
       if (d.pro) {
         showProBadge(d.plan);
-        showOk('✓ Akun Pro aktif! Kamu punya akses unlimited. <a href="/">Mulai chat →</a>');
+        showOk('✓ Pro account active! You have unlimited access. <a href="/">Start chatting →</a>');
         // Refresh page every 10s to keep status in sync
         setTimeout(pollStatus, 10000);
       } else {
@@ -53,7 +53,7 @@
   async function checkout(plan) {
     var btn = document.getElementById('btn-' + plan);
     btn.disabled = true;
-    btn.textContent = 'Membuat invoice…';
+    btn.textContent = 'Creating invoice…';
 
     try {
       var r = await fetch('/api/payment', {
@@ -64,20 +64,20 @@
       });
       var d = await r.json();
 
-      if (!r.ok) { showErr('Gagal buat invoice: ' + (d.error || r.status)); btn.disabled = false; btn.textContent = 'Coba Lagi'; return; }
+      if (!r.ok) { showErr('Failed to create invoice: ' + (d.error || r.status)); btn.disabled = false; btn.textContent = 'Try Again'; return; }
 
       if (d.mode === 'mock') {
         showMockPayment(d, plan);
       } else {
         showQRIS(d, plan);
       }
-    } catch (e) { showErr('Error jaringan: ' + e.message); btn.disabled = false; btn.textContent = 'Coba Lagi'; }
+    } catch (e) { showErr('Network error: ' + e.message); btn.disabled = false; btn.textContent = 'Try Again'; }
   }
 
   function showMockPayment(d, plan) {
-    showOk('Mock mode: Invoice <code>' + d.ref + '</code> dibuat (Rp ' + d.amount.toLocaleString('id') + ').' +
-      ' Isi <code>TRIPAY_API_KEY</code> di Vercel untuk enable QRIS nyata. ' +
-      '<button class="cta" style="margin-top:1rem" onclick="simulatePaid(\'' + d.ref + '\',\'' + plan + '\')">Simulate Bayar (test)</button>');
+    showOk('Mock mode: Invoice <code>' + d.ref + '</code> created (Rp ' + d.amount.toLocaleString('id') + ').' +
+      ' Set <code>TRIPAY_API_KEY</code> in Vercel to enable real QRIS. ' +
+      '<button class="cta" style="margin-top:1rem" onclick="simulatePaid(\'' + d.ref + '\',\'' + plan + '\')">Simulate Payment (test)</button>');
   }
 
   // Real QRIS: open Tripay checkout in popup, then poll /api/status.
@@ -96,10 +96,10 @@
         if (s.pro) {
           clearInterval(interval);
           showProBadge(s.plan);
-          showOk('✓ Pembayaran berhasil! Akun Pro aktif. <a href="/">Mulai chat →</a>');
+          showOk('✓ Payment successful! Pro account active. <a href="/">Start chatting →</a>');
         } else if (tries > 120) { // 10 min timeout
           clearInterval(interval);
-          showErr('Waktu habis. Pastikan QRIS sudah dibayar, lalu refresh halaman.');
+          showErr('Timed out. Make sure the QRIS is paid, then refresh the page.');
         }
       } catch (e) {}
     }, 5000);
@@ -114,9 +114,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ merchant_ref: ref, status: 'PAID', amount: 0 })
       });
-      showOk('✓ Simulasi sukses! <a href="/">Mulai chat →</a>');
+      showOk('✓ Simulation succeeded! <a href="/">Start chatting →</a>');
       pollStatus();
-    } catch (e) { showErr('Simulasi gagal: ' + e.message); }
+    } catch (e) { showErr('Simulation failed: ' + e.message); }
   }
   window.simulatePaid = simulatePaid; // expose for onclick
 

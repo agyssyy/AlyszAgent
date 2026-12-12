@@ -27,7 +27,7 @@ addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
 /* typing headline */
-const phrases = ['AlyszAgent ngoding sambil lu kirim ide.', 'Rencana. Tulis. Tes. Rilis.', 'Codebase lu, jalan otomatis.'];
+const phrases = ['AlyszAgent codes while you ship ideas.', 'Plan. Write. Test. Ship.', 'Your codebase, on autopilot.'];
 const typedEl = $('typed');
 let typeTimer = null;
 if (reduceMotion) {
@@ -140,15 +140,15 @@ const DEMOS = {
 let lang = 'python';
 const demo = () => DEMOS[lang] || DEMOS.python;
 
-const PLAN = ['Periksa struktur repo dan test yang ada','Tambahin limiter token-bucket di src/limiter.py','Tulis unit test buat burst dan refill','Jalanin pytest dan perbaiki yang gagal','Ringkas diff buat di-review'];
+const PLAN = ['Inspect repo structure and existing tests','Add token-bucket limiter in src/limiter.py','Write unit tests for burst and refill','Run pytest and fix failures','Summarize diff for review'];
 const TERM = [
-  ['cmd','$ alysz run "tambahin rate limiter token-bucket"'],
-  ['dim','Baca repository… ketemu 14 file, 3 test suite.'],
-  ['cmd','Nulis src/limiter.py (+38 baris)'],
-  ['cmd','Nulis tests/test_limiter.py (+24 baris)'],
+  ['cmd','$ alysz run "add a token-bucket rate limiter"'],
+  ['dim','Reading repository… 14 files, 3 test suites found.'],
+  ['cmd','Writing src/limiter.py (+38 lines)'],
+  ['cmd','Writing tests/test_limiter.py (+24 lines)'],
   ['dim','$ pytest -q'],
-  ['ok','6 lulus dalam 0.42s — semua hijau'],
-  ['ok','✓ Commit siap: "feat: token-bucket rate limiter"']
+  ['ok','6 passed in 0.42s — all green'],
+  ['ok','✓ Commit staged: "feat: token-bucket rate limiter"']
 ];
 const codeEl = document.querySelector('#codePane code');
 const codePane = $('codePane'), termEl = $('termOut'), planEl = $('planList');
@@ -182,7 +182,7 @@ async function agentLoop() {
   running = true;
   while (!stopped) {
     codeEl.innerHTML = ''; termEl.innerHTML = '';
-    badge.textContent = 'kerja…'; badge.classList.add('live');
+    badge.textContent = 'working…'; badge.classList.add('live');
     buildPlan(); switchFile(demo().file, ftLimiter);
     await wait(800); if (stopped) break;
 
@@ -198,18 +198,18 @@ async function agentLoop() {
     term(...TERM[0]); await wait(700); if (stopped) break;
     term(...TERM[1]); await wait(450); if (stopped) break;
     await typeCode(); if (stopped) break;
-    term('cmd', 'Nulis ' + demo().file + ' (+38 baris)'); await wait(400); if (stopped) break;
+    term('cmd', 'Writing ' + demo().file + ' (+38 lines)'); await wait(400); if (stopped) break;
 
     switchFile(demo().testFile, ftTest);
     codeEl.innerHTML = demo().tests;
     codePane.scrollTop = codePane.scrollHeight;
-    term('cmd', 'Nulis ' + demo().testFile + ' (+24 baris)'); await wait(1000); if (stopped) break;
+    term('cmd', 'Writing ' + demo().testFile + ' (+24 lines)'); await wait(1000); if (stopped) break;
 
     switchFile(demo().file, ftLimiter);
     term('dim', '$ ' + demo().test); await wait(800); if (stopped) break;
     term(...TERM[5]); await wait(600); if (stopped) break;
     term(...TERM[6]);
-    badge.textContent = 'beres ✓'; badge.classList.remove('live');
+    badge.textContent = 'done ✓'; badge.classList.remove('live');
     await wait(4200);
   }
   running = false;
@@ -247,11 +247,11 @@ if (reduceMotion) track.style.animation = 'none';
 
 /* docs */
 const DOCS = [
-  { t:'Pengenalan', b:'<p>AlyszAgent itu agent coding otonom dalam satu workspace: rencana di kiri, editor di tengah, terminal di kanan. Lu jelasin hasil yang diinginkan; agent-nya bikin diff yang udah di-review.</p><h2>Apa ini</h2><p>Task runner buat repository lu. Dia baca konteks, nulis kode, jalanin test, dan iterasi sampe lulus.</p><h2>Apa yang bukan</h2><p>Bukan autocomplete, bukan wrapper chatbot. Dia gak pernah merge apa pun tanpa review lu.</p>' },
-  { t:'Mulai Cepat', b:'<p>Tiga langkah ke agent run pertama lu:</p><h2>1. Sambungin repo</h2><p>Arahin AlyszAgent ke Git URL, atau install CLI-nya dengan <code>npm i alysz-cli</code>.</p><h2>2. Jelasin tugas</h2><p>Bahasa sehari-hari cukup: "tambahin pagination di endpoint users dan kasih test".</p><h2>3. Review diff-nya</h2><p>Setujui, minta revisi, atau tanya lanjutan. Konteks tetap kesimpen antar giliran.</p>' },
-  { t:'Konsep Inti', b:'<h2>Tugas</h2><p>Unit kerjanya: satu deskripsi plus repo tempat dia jalan.</p><h2>Rencana</h2><p>Tiap tugas dijabarin jadi checklist jelas sebelum ada file yang disentuh. Edit atau tolak rencananya sesuka lu.</p><h2>Loop</h2><p>Tulis → jalanin test → perbaiki. Ulang sampe suite-nya hijau atau budget langkah habis.</p><h2>Diff</h2><p>Hasil akhirnya: perubahan baris per baris plus ringkasan bahasa gampang.</p>' },
-  { t:'Konfigurasi', b:'<h2>File project</h2><p>Taruh <code>alysz.json</code> di root repo:</p><p><code>{ "test": "npm test", "maxSteps": 40 }</code></p><h2>Opsi penting</h2><p><code>test</code> — command verifikasi.<br/><code>maxSteps</code> — budget loop (default 40).<br/><code>protected</code> — glob yang read-only.</p>' },
-  { t:'FAQ', b:'<h2>Dia push ke main?</h2><p>Gak pernah secara default. Dia nyiapin commit dan nunggu review.</p><h2>Model apa yang dipakai?</h2><p>Bisa dikonfigurasi. Demo di halaman ini cuma simulasi — gak ada model yang jalan.</p><h2>Kodeku dikirim ke mana?</h2><p>Cuma ke backend yang lu set, lewat TLS, per tugas. Glob yang dilindungi gak ikut.</p><h2>Bisa diinterupsi?</h2><p>Bisa — tombol apa pun di terminal nge-pause loop-nya.</p>' }
+  { t:'Introduction', b:'<p>AlyszAgent is an autonomous coding agent in a single workspace: plan on the left, editor in the middle, terminal on the right. You describe an outcome; the agent produces a reviewed diff.</p><h2>What it is</h2><p>A task runner for your repository. It reads context, writes code, runs your tests, and iterates until they pass.</p><h2>What it is not</h2><p>Not autocomplete, not a chatbot wrapper. It never merges anything without your review.</p>' },
+  { t:'Quick Start', b:'<p>Three steps to your first agent run:</p><h2>1. Connect a repo</h2><p>Point AlyszAgent at a Git URL, or install the CLI with <code>npm i alysz-cli</code>.</p><h2>2. Describe a task</h2><p>Plain language works: "add pagination to the users endpoint and cover it with tests".</p><h2>3. Review the diff</h2><p>Approve, request changes, or ask follow-ups. Context is kept across turns.</p>' },
+  { t:'Core Concepts', b:'<h2>Task</h2><p>The unit of work: a description plus the repo it runs against.</p><h2>Plan</h2><p>Every task expands into an explicit checklist before any file is touched. Edit or reject plans freely.</p><h2>Loop</h2><p>Write → run tests → fix. Repeats until the suite is green or the step budget is hit.</p><h2>Diff</h2><p>The deliverable: a line-by-line change set with a plain-English summary.</p>' },
+  { t:'Configuration', b:'<h2>Project file</h2><p>Drop an <code>alysz.json</code> in the repo root:</p><p><code>{ "test": "npm test", "maxSteps": 40 }</code></p><h2>Key options</h2><p><code>test</code> — the verify command.<br/><code>maxSteps</code> — loop budget (default 40).<br/><code>protected</code> — read-only globs.</p>' },
+  { t:'FAQ', b:'<h2>Does it push to main?</h2><p>Never by default. It stages commits and waits for review.</p><h2>Which model powers it?</h2><p>Configurable. The demo on this page is a simulation — no model is involved.</p><h2>Is my code sent anywhere?</h2><p>Only to your configured backend, over TLS, per task. Protected globs are excluded.</p><h2>Can I interrupt a run?</h2><p>Yes — any keystroke in the terminal pauses the loop.</p>' }
 ];
 const docs = $('docs'), backdrop = $('docsBackdrop'), sidebar = $('docsSidebar'), page = $('docsPage'), search = $('docsSearch');
 let di = 0, lastFocus = null;
@@ -275,7 +275,7 @@ function renderDocs() {
   if (!shown) {
     const n = document.createElement('p');
     n.className = 'empty-note';
-    n.textContent = 'Gak ada halaman yang cocok.';
+    n.textContent = 'No pages match.';
     sidebar.appendChild(n);
   }
 }

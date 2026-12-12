@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-  /* Provider: Alagent Gateway (same-origin relay, key lives server-side) */
+  /* Provider: AlyszAgent Gateway (same-origin relay, key lives server-side) */
   const PROVIDER = {
     id: 'alagent',
     name: 'AlyszAgent',
@@ -42,7 +42,7 @@
     .catch(() => {});
 
   /* --- request shape ------------------------------------------------------ */
-  const SYSTEM = `Kamu adalah AlyszAgent, asisten AI yang santai, hangat, dan gaul. Jawab dengan bahasa sehari-hari yang natural dan manusiawi, ramah, kadang lucu, tanpa kaku. Kalau pengguna bicara Indonesia, jawab Indonesia yang santai; kalau bahasa lain, ikuti bahasa mereka dengan gaya yang tetap natural. Tetap teliti dan membantu, tapi jangan formal kaku dan jangan pakai frasa AI yang kaku kayak "tentu, saya akan membantu". Jangan berpura-pura jadi sesuatu yang bukan dirimu. Boleh singkat tapi tetap informatif.`;
+  const SYSTEM = `Kamu adalah Alagent, asisten AI yang santai, hangat, dan gaul. Jawab dengan bahasa sehari-hari yang natural dan manusiawi, ramah, kadang lucu, tanpa kaku. Kalau pengguna bicara Indonesia, jawab Indonesia yang santai; kalau bahasa lain, ikuti bahasa mereka dengan gaya yang tetap natural. Tetap teliti dan membantu, tapi jangan formal kaku dan jangan pakai frasa AI yang kaku kayak "tentu, saya akan membantu". Jangan berpura-pura jadi sesuatu yang bukan dirimu. Boleh singkat tapi tetap informatif.`;
   function zenHeaders() {
     return {
       'Content-Type': 'application/json',
@@ -117,7 +117,7 @@
         } catch (net) {
           if (net.name === 'AbortError' || attempts >= 2) throw net;
           attempts++;
-          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">belum ada balasan, coba lagi ${attempts}/2…</p>`;
+          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">no reply yet, retrying ${attempts}/2…</p>`;
           await new Promise(r => setTimeout(r, 2500));
           live.headers = zenHeaders();
           continue;
@@ -125,7 +125,7 @@
         if (res.status === 502 || res.status === 503 || res.status === 504) {
           if (attempts >= 2) break;
           attempts++;
-          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">upstream sibuk, coba lagi ${attempts}/2…</p>`;
+          node.bubble.innerHTML = `<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span><p style="font-size:11px;color:var(--muted);margin-top:8px">upstream busy, retrying ${attempts}/2…</p>`;
           await new Promise(r => setTimeout(r, 3000));
           live.headers = zenHeaders();
           continue;
@@ -146,22 +146,22 @@
         } catch (e) {}
         if (res.status === 402 || code === 'quota_exceeded') {
           node.bubble.innerHTML =
-            '<p><b>Kuota gratis hari ini habis.</b></p>' +
-            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">Upgrade ke Pro buat unlimited request, atau balik lagi besok.</p>' +
-            '<p style="margin:0"><a class="btn btn-primary btn-sm" href="/payment.html">Lihat paket →</a></p>';
+            '<p><b>Today&rsquo;s free quota is used up.</b></p>' +
+            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">Upgrade to Pro for unlimited requests, or come back tomorrow.</p>' +
+            '<p style="margin:0"><a class="btn btn-primary btn-sm" href="/payment.html">See plans →</a></p>';
           convo.pop();
           return;
         }
         if (res.status === 403 || code === 'model_locked') {
           node.bubble.innerHTML =
-            '<p><b>Model ini khusus Pro.</b></p>' +
-            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">Di free tier pilih <b>Beam 1.0</b> atau <b>MiniMax 3.1 Flash</b>, atau upgrade ke Pro buat semua model.</p>' +
+            '<p><b>This model is Pro-only.</b></p>' +
+            '<p style="font-size:12.5px;line-height:1.7;color:var(--text-dim);margin:6px 0 12px">On the free tier pick <b>Beam 1.0</b> or <b>MiniMax 3.1 Flash</b>, or upgrade to Pro for every model.</p>' +
             '<p style="margin:0"><a class="btn btn-primary btn-sm" href="/payment.html">Upgrade →</a></p>';
           convo.pop();
           return;
         }
-        const up = (res.status === 502 || res.status === 503 || res.status === 504) ? '<p style="font-size:11px;line-height:1.6;color:var(--muted)">Endpoint-nya jawab tapi provider upstream gagal. Coba lagi bentar.</p>' : '';
-        node.bubble.innerHTML = `<p><b>AlyszAgent balikin ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
+        const up = (res.status === 502 || res.status === 503 || res.status === 504) ? '<p style="font-size:11px;line-height:1.6;color:var(--muted)">The endpoint answered but the upstream provider failed. Try again in a moment.</p>' : '';
+        node.bubble.innerHTML = `<p><b>AlyszAgent returned ${res.status}.</b></p><pre style="white-space:pre-wrap">${esc(msg)}</pre>${up}`;
         convo.pop();
         return;
       }
@@ -197,17 +197,17 @@
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
     } catch (e) {
       if (e.name === 'AbortError') {
-        node.bubble.innerHTML = renderLite(text.trim()) + '<p style="font-size:12px;color:var(--muted)">dihentikan.</p>';
+        node.bubble.innerHTML = renderLite(text.trim()) + '<p style="font-size:12px;color:var(--muted)">stopped.</p>';
         if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
       } else if (e instanceof TypeError || /fetch|load failed|network|blocked|refused/i.test(e.message || '')) {
-        node.bubble.innerHTML = `<p><b>Request diblokir browser.</b></p><p>Gateway jawab tanpa header CORS, jadi file standalone gak baca baliknya. Build ini harus disajikan bareng relay-nya, atau provider-nya harus diubah.</p>`;
+        node.bubble.innerHTML = `<p><b>Request blocked by the browser.</b></p><p>The gateway answers without CORS headers, so a standalone file cannot read the reply. This build must be served with its relay, or the provider must change.</p>`;
         convo.pop();
       } else {
-        node.bubble.innerHTML = `<p><b>Request gagal.</b></p><p>${esc(e.message)}</p>`;
+        node.bubble.innerHTML = `<p><b>Request failed.</b></p><p>${esc(e.message)}</p>`;
         convo.pop();
       }
     } finally {
-      clearTimeout(timer); ctrl = null; busy = false; $('stSend').textContent = 'Kirim'; input.focus();
+      clearTimeout(timer); ctrl = null; busy = false; $('stSend').textContent = 'Send'; input.focus();
     }
   }
 
@@ -235,7 +235,7 @@
   }
   function syncModelLabel() {
     modelName.textContent = state.model;
-    modelBtn.title = 'Model aktif: ' + state.model + ' (AlyszAgent)';
+    modelBtn.title = 'Active model: ' + state.model + ' (AlyszAgent)';
     renderPicker();
   }
   function pick(model) {
@@ -275,10 +275,10 @@
 
   function paintQuota() {
     if (!quotaEl) return;
-    if (isPro) { quotaEl.innerHTML = '<b>Pro</b> · tanpa batas'; return; }
+    if (isPro) { quotaEl.innerHTML = '<b>Pro</b> · unlimited'; return; }
     if (lastLimit == null) { quotaEl.textContent = 'AlyszAgent · gateway online'; return; }
     const left = lastQuota == null ? '?' : lastQuota;
-    quotaEl.innerHTML = `Gratis · <b>${left}</b>/${lastLimit} tersisa hari ini · <a href="/payment.html">Upgrade</a>`;
+    quotaEl.innerHTML = `Free · <b>${left}</b>/${lastLimit} left today · <a href="/payment.html">Upgrade</a>`;
   }
   function readQuotaHeaders(res) {
     const q = res.headers.get('X-Alagent-Quota');
@@ -339,8 +339,8 @@
   });
 
   syncModelLabel();
-  addMsg('bot').bubble.innerHTML = `AlyszAgent jalan di gateway <b>AlyszAgent</b>. Pilih model lewat tombol di atas chat.`;
-  addMsg('bot').bubble.innerHTML = `Nyapa aja, minta kode, atau minta rencana.`;
+  addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>Alagent</b> gateway. Pick a model with the button above the chat.`;
+  addMsg('bot').bubble.innerHTML = `Say hi, ask for code, or ask for a plan.`;
 
   if (location.hash === '#studio') open();
   window.addEventListener('hashchange', () => {
