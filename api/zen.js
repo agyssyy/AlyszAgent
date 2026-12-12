@@ -30,6 +30,14 @@ const FREE_MODELS = new Set([
   'minimax-m3.1-flash',
 ]);
 
+// Models hidden from the public list and refused on chat (retired lineup).
+const HIDDEN_MODELS = new Set([
+  'exaone-v2.5',
+  'sensenova-6.8-flash',
+  'muse-ember-1.1',
+  'solar-mini-4.5',
+]);
+
 // Free users pay one request per chat call; Pro users are unlimited.
 function consumeQuota(req, res) {
   const q = getQuota(req, res);
@@ -100,6 +108,15 @@ async function handler(req, res) {
         const parsed = JSON.parse(Buffer.isBuffer(body) ? body.toString('utf8') : String(body || '{}'));
         asked = String(parsed.model || '');
       } catch (e) {}
+      if (asked && HIDDEN_MODELS.has(asked)) {
+        res.setHeader('Content-Type', 'application/json');
+        res.status(404).send(JSON.stringify({
+          type: 'model_not_found',
+          message: 'That model is not available. Pick another one from the list.',
+          model: asked
+        }));
+        return;
+      }
       if (asked && !FREE_MODELS.has(asked)) {
         res.setHeader('Content-Type', 'application/json');
         res.status(403).send(JSON.stringify({
@@ -149,6 +166,19 @@ async function handler(req, res) {
   }
   if (!upstream.headers.get('content-type')) res.setHeader('Content-Type', 'application/json');
   res.status(upstream.status);
+
+  // Hide retired models from the public model list.
+  if (req.method === 'GET' && /(^|\/)models$/.test(upstreamPath) && upstream.ok) {
+    try {
+      const data = await upstream.json();
+      if (data && Array.isArray(data.data)) {
+        data.data = data.data.filter(m => m && !HIDDEN_MODELS.has(m.id));
+      }
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(data));
+      return;
+    } catch (err) { /* fall through to the raw stream on a parse error */ }
+  }
 
   // Stream the response body through as it arrives rather than buffering the
   // whole turn, which would make the reply appear all at once.
