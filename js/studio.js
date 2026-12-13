@@ -1169,6 +1169,25 @@
     const timer = setTimeout(() => ctrl.abort(), 180000);
 
     let text = '', looped = false, lastCheck = 0;
+    // Asks the model for only the missing stylesheet, given the HTML it just
+    // wrote, and returns the raw reply (expected: one ```css block).
+    async function repairCss(built, req) {
+      const html = (parseProject(built).files.find(f => /\.html?$/i.test(f.file)) || {}).code || '';
+      const ask = [
+        { role: 'system', content: SYSTEM + ' You write complete, runnable CSS. Reply with exactly one fenced ```css block, no prose.' },
+        { role: 'user', content: 'This page has no stylesheet yet. Write style.css for it - every class and id used in the HTML must be styled, responsive, with CSS variables for the palette and a real visual identity that matches the page. Do not rewrite the HTML.\n\n' + String(html).slice(0, 14000) }
+      ];
+      try {
+        const r = await fetch(req.url, {
+          method: 'POST', headers: zenHeaders(), signal: ctrl.signal,
+          body: JSON.stringify({ ...req.payload, stream: false, max_tokens: 4000, messages: ask })
+        });
+        if (!r.ok) return '';
+        const j = await r.json();
+        const ch = j && Array.isArray(j.choices) && j.choices[0];
+        return (ch && ch.message && ch.message.content) || '';
+      } catch (e) { return ''; }
+    }
     try {
       const live = prepareZen(convo);
       const bodyText = JSON.stringify(live.payload);
@@ -1301,6 +1320,24 @@
           trimmed = await readStream();
         }
       }
+      // A build with HTML but no stylesheet is incomplete: the long HTML block
+      // often eats the whole token budget before style.css is written. One
+      // repair pass asks for just the missing CSS instead of showing a broken
+      // project and making the user ask for it.
+      let repairedCss = false;
+      if (codeMode && trimmed && !looped && (isPro || lastQuota == null || lastQuota > 0)) {
+        const files = parseProject(trimmed).files;
+        const hasHtml = files.some(f => /\.html?$/i.test(f.file));
+        const hasCss = files.some(f => /\.css$/i.test(f.file)) || wsFiles.has('style.css');
+        if (hasHtml && !hasCss) {
+          stT.textContent = 'Adding style.css\u2026'; wsStatus(stT.textContent);
+          const extra = await repairCss(trimmed, live);
+          if (extra && parseProject(extra).files.some(f => /\.css$/i.test(f.file))) {
+            trimmed += '\n\n' + extra;
+            repairedCss = true;
+          }
+        }
+      }
       if (servedFallback) node.meta.textContent = labelOf(servedFallback) + ' \u00b7 AlyszAgent';
       const cutOff = finish === 'length' && !!trimmed;
       if (codeMode && trimmed) {
@@ -1320,6 +1357,8 @@
       }
       if (cutOff) node.bubble.insertAdjacentHTML('beforeend',
         '<p class="st-note">The answer hit the length limit, so it may be cut off. Ask \u201ccontinue\u201d to finish it, or say \u201cbikin lebih ringkas\u201d for a smaller build.</p>');
+      if (repairedCss) node.bubble.insertAdjacentHTML('beforeend',
+        '<p class="st-note">style.css was missing, so it was requested again and added to the project.</p>');
       if (servedFallback && trimmed) node.bubble.insertAdjacentHTML('beforeend',
         '<p class="st-note">' + esc(labelOf(state.model)) + ' is not available on this deployment yet \u2014 answered by ' + esc(labelOf(servedFallback)) + '.</p>');
       statusKind = 'ok';

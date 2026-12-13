@@ -216,16 +216,36 @@ async function handler(req, res) {
   const authHeaders = key => ({ ...baseHeaders, Authorization: key ? `Bearer ${key}` : 'Bearer public' });
 
   let upstream, servedBy = '', servedKey = 0;
+  // A 400 that names a real problem with the request is final: retrying the
+  // same bytes would only waste the user's quota.
+  const hard400 = t => /context|too long|max_tokens|invalid.*(?:model|role|content|message)|messages/i.test(String(t || ''));
+  // A flaky provider can answer a perfectly valid request with a bare 400
+  // ("The provider rejected this request.") that has nothing to do with the
+  // body: the same bytes pass a moment later. Retry those once or twice
+  // before showing the error, so a hiccup never ends the chat.
+  const callUpstream = async (payload, keyIdx) => {
+    const r = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[keyIdx]), body: payload });
+    if (req.method !== 'POST' || r.status !== 400) return r;
+    const text = await r.clone().text().catch(() => '');
+    if (hard400(text)) return r;
+    for (let i = 0; i < 2; i++) {
+      await new Promise(ok => setTimeout(ok, 700 + i * 900));
+      const retry = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[keyIdx]), body: payload });
+      if (retry.status !== 400) return retry;
+    }
+    return r;
+  };
   try {
-    upstream = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[0]), body });
+    upstream = await callUpstream(body, 0);
     // A gateway that rejects the extra sampling fields gets one clean retry,
     // so shaping can never break a model that is stricter than OpenAI.
     if (shaped && upstream.status === 400) {
-      upstream = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[0]), body: rawBody });
+      const why = await upstream.clone().text().catch(() => '');
+      if (!hard400(why)) upstream = await callUpstream(rawBody, 0);
     }
     // The key cannot open the requested model: retry with the next key.
     for (let i = 1; i < API_KEYS.length && req.method === 'POST' && await isLockedReply(upstream); i++) {
-      const retry = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[i]), body });
+      const retry = await callUpstream(body, i);
       upstream = retry; servedKey = i;
     }
     // Still locked on every key: answer with a model that is available.
@@ -233,7 +253,7 @@ async function handler(req, res) {
       const asked = modelOf(body);
       const alt = FALLBACK_MODELS.filter(m => m !== asked);
       for (const m of alt) {
-        const retry = await fetch(upstreamUrl, { method: req.method, headers: authHeaders(API_KEYS[servedKey]), body: withModel(body, m) });
+        const retry = await callUpstream(withModel(body, m), servedKey);
         upstream = retry;
         if (!(await isLockedReply(retry))) { servedBy = m; break; }
       }
