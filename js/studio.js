@@ -773,7 +773,7 @@
         sessionStorage.removeItem('alysz:preview');
         sessionStorage.removeItem('alysz:preview-files');
       }
-      const want = on ? previewPath() : '/' + (location.hash || '');
+      const want = on ? previewPath() : '/' + (location.search || '') + (location.hash || '');
       if (location.pathname !== want) history.replaceState({ preview: on }, '', want);
     } catch (e) {}
   }
@@ -1609,8 +1609,12 @@
   addMsg('bot').bubble.innerHTML = `Say hi, ask for code, or ask for a plan.`;
 
   window.wsIngest = wsIngest; window.wsFiles = wsFiles; window.wsOpen = wsOpen;
-  if (location.hash === '#studio') open();
+  const wantsStudio = () => location.hash === '#studio' || /[?&]studio=1/.test(location.search);
+  const openFromUrl = () => { if (wantsStudio() && root.hidden) open(); };
+  openFromUrl();
+  window.addEventListener('load', openFromUrl);
+  setTimeout(openFromUrl, 300);
   window.addEventListener('hashchange', () => {
-    if (location.hash === '#studio') open(); else if (!root.hidden) close();
+    if (wantsStudio()) open(); else if (!root.hidden) close();
   });
 })();

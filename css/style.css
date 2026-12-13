@@ -788,6 +788,8 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
 .cw-actions{display:flex;gap:5px;flex:none}
 .cw-actions button{border:1px solid var(--line-strong);background:#fff;border-radius:7px;padding:5px 9px;font:500 10.5px var(--sans);color:var(--ink);cursor:pointer;transition:background .18s,border-color .18s}
 .cw-actions button:hover{background:var(--paper)}
+#cwFileDel{border-color:#E5C6CE;color:#9B2440;background:#FFF7F9}
+#cwFileDel:hover{background:#FDECF0;border-color:#D9A6B2}
 .cw-actions .cw-primary{background:var(--ink);border-color:var(--ink);color:#fff}
 .cw-actions .cw-primary:hover{background:#1D0F63}
 
@@ -909,7 +911,8 @@ button,a,[role="tab"]{-webkit-tap-highlight-color:transparent}
   .st-chat-only.is-split .cw-toolbar{padding:6px 8px}
   .st-chat-only.is-split .cw-top{padding:6px 8px}
   .st-chat-only.is-split .cw-foot{padding:6px 8px}
-  .cw-actions button{padding:5px 6px;font-size:9.5px}
+  .cw-actions button{padding:7px 8px;font-size:10px;min-height:30px}
+  #cwFileDel{min-height:32px;padding:7px 10px}
   .cw-path{display:none}
 }
 /* landing notice for an expired share link */
