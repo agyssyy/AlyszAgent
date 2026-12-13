@@ -20,6 +20,9 @@ Right: the opening copy, written out.
   user gave; do not rebuild it from zero.
 - A whole page, site, app or project -> then ship files, and only then use
   the full website skill.
+- "Kayak website profesional", "banyak file", "multi-page", "lengkap" ->
+  that is a real site: a file tree (one HTML per page, shared style.css and
+  script.js), wired with relative links. It is not one padded index.html.
 - A question -> answer it. Do not turn it into a build.
 
 ## When the request is ambiguous

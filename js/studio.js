@@ -487,27 +487,42 @@
   // srcdoc iframes inherit the parent base URL, so a link to "/" or to a
   // relative file would navigate the preview to AlyszAgent itself. Catch
   // internal navigations inside the preview; keep external links working.
+  // Multi-page projects: an internal link click is posted to the parent, which
+  // re-renders the preview from the page file it points at, so about.html and
+  // friends really navigate inside the live preview.
   const NAV_SHIM = '<script>(function(){' +
     'var ext=function(h){h=h||"";if(h.charAt(0)==="#")return false;' +
     'return h.indexOf("//")===0||/^[a-z][a-z0-9+.-]*:/i.test(h)};' +
     'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;' +
     'var h=a.getAttribute("href");if(h&&ext(h))return;e.preventDefault();' +
-    'if(h&&h.charAt(0)==="#"&&h.length>1){var t=document.getElementById(h.slice(1));if(t)t.scrollIntoView();}' +
+    'if(h&&h.charAt(0)==="#"&&h.length>1){var t=document.getElementById(h.slice(1));if(t)t.scrollIntoView();return}' +
+    'if(h){try{parent.postMessage({alyszNav:h},"*")}catch(_){}}' +
     '},true);' +
     'document.addEventListener("submit",function(e){var f=e.target;var act=f&&f.getAttribute&&f.getAttribute("action");if(act&&ext(act))return;e.preventDefault();},true);' +
     '})();</script>';
 
-  function composePreview(list) {
-    const page = pageOf(list);
+  function composePreview(list, want) {
+    const page = (want && list.find(f => f.file.replace(/^\.?\//, '') === want)) || pageOf(list);
     if (!page) return '';
+    const pageDir = page.file.includes('/') ? page.file.slice(0, page.file.lastIndexOf('/') + 1) : '';
     const dir = page.file.includes('/') ? page.file.slice(0, page.file.lastIndexOf('/') + 1) : '';
     const map = new Map(list.map(f => [f.file, f]));
     const find = href => {
       const clean = String(href).split('#')[0].split('?')[0].replace(/^\.\//, '');
       if (!clean || /^(?:[a-z]+:|\/\/)/i.test(clean)) return null;
-      return map.get(dir + clean) || map.get(clean) || null;
+      // "about" without the extension still means about.html
+      return map.get(dir + clean) || map.get(clean) ||
+        map.get(dir + clean + '.html') || map.get(clean + '.html') || null;
     };
     let html = page.code;
+    // Rewrite every link/asset reference that points at another written file
+    // to that file's path, so pages and assets resolve from any sub-folder.
+    html = html.replace(/\b(href|src)\s*=\s*["']([^"'#?]+)["']/gi, (tag, attr, ref) => {
+      const target = find(ref);
+      if (!target || target === page) return tag;
+      const rel = target.file.startsWith(pageDir) ? target.file.slice(pageDir.length) : target.file;
+      return attr + '="' + rel + '" data-alysz-file="' + target.file + '"';
+    });
     html = html.replace(/<link\b[^>]*>/gi, tag => {
       if (!/rel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
       const m = /href\s*=\s*["']([^"']+)["']/i.exec(tag);
@@ -738,9 +753,12 @@
   }
 
   let cwView = 'code';
+  // Which page file the preview shows: internal link clicks switch it.
+  let cwPage = '';
   function wsView(v) {
     const hasPage = !!pageOf(wsList());
     if (v === 'prev' && !hasPage) v = 'code';
+    if (v === 'prev' && !cwPage) cwPage = (pageOf(wsList()) || {}).file || '';
     cwView = v;
     document.querySelectorAll('#cwVtabs .cw-vtab').forEach(b => {
       const on = b.dataset.view === v;
@@ -754,15 +772,32 @@
     if (main) main.classList.toggle('is-prev', showPrev);
     if (showPrev) { const ed = $('cwEdit'); if (ed && document.activeElement === ed) ed.blur(); }
     const f = $('cwFrame'), emptyEl = $('cwEmpty');
-    const html = showPrev ? composePreview(wsList()) : '';
+    const html = showPrev ? composePreview(wsList(), cwPage) : '';
     if (html && f.getAttribute('srcdoc') !== html) f.srcdoc = html;
     if (html) lastPreview = html;
     f.hidden = !html;
     if (emptyEl) emptyEl.hidden = !(showPrev && !html);
     $('cwPrevPane').hidden = !showPrev;
-    if (showPrev && html) { $('cwPath').textContent = wsList().length + ' files \u00b7 live preview'; syncPreviewUrl(true); }
+    if (showPrev && html) { $('cwPath').textContent = wsList().length + ' files \u00b7 live preview' + (cwPage ? ' \u00b7 ' + cwPage : ''); syncPreviewUrl(true); }
     else { wsPathLabel(); syncPreviewUrl(false); }
   }
+
+  // Internal navigation inside the preview iframe: the shim posts the clicked
+  // href, this resolves it to a written page file and re-renders the preview.
+  window.addEventListener('message', e => {
+    const f = $('cwFrame');
+    if (!f || e.source !== f.contentWindow || !e.data || typeof e.data.alyszNav !== 'string') return;
+    const href = e.data.alyszNav.split('#')[0].split('?')[0].replace(/^\.?\//, '');
+    if (!href) return;
+    const list = wsList();
+    const cur = cwPage || (pageOf(list) || {}).file || '';
+    const dir = cur.includes('/') ? cur.slice(0, cur.lastIndexOf('/') + 1) : '';
+    const hit = list.find(x => x.file === dir + href) || list.find(x => x.file === href) ||
+      list.find(x => x.file === dir + href + '.html') || list.find(x => x.file === href + '.html');
+    if (!hit || !/\.html?$/i.test(hit.file)) return;
+    cwPage = hit.file;
+    wsView('prev');
+  });
 
   // The preview gets its own address under the site: alagent.vercel.app/preview/<slug>.
   // The page itself is client-rendered, so the path is kept with the History API
@@ -1172,15 +1207,16 @@
     // Asks the model for only the missing stylesheet, given the HTML it just
     // wrote, and returns the raw reply (expected: one ```css block).
     async function repairCss(built, req) {
-      const html = (parseProject(built).files.find(f => /\.html?$/i.test(f.file)) || {}).code || '';
+      const pages = parseProject(built).files.filter(f => /\.html?$/i.test(f.file));
+      const html = pages.map(f => '<!-- ' + f.file + ' -->\n' + f.code).join('\n\n');
       const ask = [
         { role: 'system', content: SYSTEM + ' You write complete, runnable CSS. Reply with exactly one fenced ```css block, no prose.' },
-        { role: 'user', content: 'This page has no stylesheet yet. Write style.css for it - every class and id used in the HTML must be styled, responsive, with CSS variables for the palette and a real visual identity that matches the page. Do not rewrite the HTML.\n\n' + String(html).slice(0, 14000) }
+        { role: 'user', content: 'This project has no stylesheet yet. Write one shared style.css for every page below - every class and id used in the HTML must be styled, responsive, with CSS variables for the palette and a real visual identity. Do not rewrite the HTML.\n\n' + String(html).slice(0, 16000) }
       ];
       try {
         const r = await fetch(req.url, {
           method: 'POST', headers: zenHeaders(), signal: ctrl.signal,
-          body: JSON.stringify({ ...req.payload, stream: false, max_tokens: 4000, messages: ask })
+          body: JSON.stringify({ ...req.payload, stream: false, max_tokens: 6000, messages: ask })
         });
         if (!r.ok) return '';
         const j = await r.json();

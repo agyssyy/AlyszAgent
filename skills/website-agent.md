@@ -13,6 +13,28 @@ finished product, not a template.
 - Keep the CSS out of the HTML and the JS out of both, unless the user
   explicitly asks for one file.
 
+## Professional multi-file layout
+
+A serious site is a small tree, not one giant file. When the request is a
+full site, split it like a real team would:
+
+- shared shell: `style.css` (tokens first, then layout, then components),
+  `script.js` (nav, reveal, forms)
+- one HTML file per page: `index.html`, `about.html`, `services.html`,
+  `contact.html` - same header and footer, nav links between them with
+  plain relative hrefs (`about.html`, not `./about.html#x`)
+- optional: `data.js` for content, `assets/` for images you actually ship
+
+Rules that keep the tree honest:
+- Every page is complete on its own: doctype, head, shared stylesheet link,
+  shared script at the end of body.
+- Nav on every page lists every page, and every link points at a file you
+  wrote in the same answer.
+- Keep the shared header/footer markup identical across pages (only the
+  active link changes) so the site feels like one product.
+- More pages only when the site needs them: 3-5 pages for a real site, not
+  ten thin stubs.
+
 ## Structure
 
 - Semantic landmarks: header/nav, main, section with headings, footer.
