@@ -1342,6 +1342,7 @@
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
+          armTimer();
           buf += dec.decode(value, { stream: true });
           let idx;
           while ((idx = buf.indexOf('\n')) !== -1) {
