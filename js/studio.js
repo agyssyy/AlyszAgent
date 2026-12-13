@@ -166,6 +166,9 @@
   /* --- chat history: every conversation is kept in localStorage ---------- */
   const HIST_KEY = 'alysz:chats';
   let chatId = null;
+  const authUser = () => (window.AUTH && window.AUTH.user) || null;
+  const chatsApi = (q, opt) => fetch('/api/chats' + (q ? '?' + q : ''), Object.assign({ cache: 'no-store' }, opt || {}))
+    .then(r => r.ok ? r.json() : Promise.reject(r.status));
   const histIdx = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { return []; } };
   function histTitle() {
     const m = convo.find(x => x.role === 'user');
@@ -179,6 +182,9 @@
     idx.unshift({ id: chatId, title: histTitle(), at: Date.now() });
     idx.slice(20).forEach(x => { try { localStorage.removeItem('alysz:chat:' + x.id); } catch (e) {} });
     try { localStorage.setItem(HIST_KEY, JSON.stringify(idx.slice(0, 20))); } catch (e) {}
+    if (authUser()) {
+      chatsApi('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: chatId, title: histTitle(), convo }) }).catch(() => {});
+    }
     if (histBox && !histBox.hidden) histDraw();
   }
 
@@ -1413,12 +1419,34 @@
   const histBtn = $('stHistBtn'), histBox = $('stHist'), histList = $('stHistList');
   document.body.appendChild(histBox);
   function histDraw() {
-    const idx = histIdx();
-    histList.innerHTML = idx.length ? idx.map(x =>
+    const paint = idx => { histList.innerHTML = idx.length ? idx.map(x =>
       '<div class="st-hist-it"><button type="button" class="st-hist-open" data-hist="' + esc(x.id) + '"><span>' + esc(x.title || 'Chat') + '</span><small>' + new Date(x.at).toLocaleString() + '</small></button>' +
       '<button type="button" class="st-hist-x" data-histx="' + esc(x.id) + '" aria-label="Delete chat">\u00d7</button></div>').join('')
-      : '<p class="st-hist-empty">No saved chats yet.</p>';
+      : '<p class="st-hist-empty">No saved chats yet.</p>'; };
+    paint(histIdx());
+    if (!authUser()) return;
+    chatsApi('action=list').then(j => paint(j.items || [])).catch(() => {});
   }
+
+  // One-time upload of chats saved before the user signed in.
+  function histMigrate() {
+    const u = authUser();
+    if (!u) return;
+    const key = 'alysz:migrated:' + u.email;
+    try { if (localStorage.getItem(key)) return; } catch (e) { return; }
+    const idx = histIdx();
+    const jobs = idx.map(x => {
+      let it = null;
+      try { it = JSON.parse(localStorage.getItem('alysz:chat:' + x.id) || 'null'); } catch (e) {}
+      if (!it || !it.convo) return null;
+      return chatsApi('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.id, title: x.title, convo: it.convo }) }).catch(() => null);
+    }).filter(Boolean);
+    Promise.all(jobs).then(() => {
+      try { localStorage.setItem(key, '1'); } catch (e) {}
+      if (histBox && !histBox.hidden) histDraw();
+    });
+  }
+  document.addEventListener('authchange', () => { histMigrate(); if (histBox && !histBox.hidden) histDraw(); });
   function histClose() { histBox.hidden = true; histBox.style.display = ''; histBtn.setAttribute('aria-expanded', 'false'); }
   function histShow() {
     histDraw();
@@ -1436,9 +1464,12 @@
   function histClearMsgs() {
     msgs.querySelectorAll('.st-msg').forEach(el => el.remove());
   }
-  function histOpen(id) {
+  async function histOpen(id) {
     let it = null;
-    try { it = JSON.parse(localStorage.getItem('alysz:chat:' + id) || 'null'); } catch (e) {}
+    if (authUser()) {
+      try { const j = await chatsApi('action=get&id=' + encodeURIComponent(id)); it = j.chat; } catch (e) {}
+    }
+    if (!it) { try { it = JSON.parse(localStorage.getItem('alysz:chat:' + id) || 'null'); } catch (e) {} }
     if (!it || !Array.isArray(it.convo) || !it.convo.length) return;
     chatId = id;
     convo.length = 0;
@@ -1469,6 +1500,7 @@
     const x = e.target.closest('[data-histx]');
     if (x) {
       const id = x.dataset.histx;
+      if (authUser()) chatsApi('id=' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {});
       try { localStorage.removeItem('alysz:chat:' + id); } catch (err) {}
       try { localStorage.setItem(HIST_KEY, JSON.stringify(histIdx().filter(y => y.id !== id))); } catch (err) {}
       if (chatId === id) chatId = null;
