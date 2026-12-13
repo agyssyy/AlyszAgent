@@ -91,10 +91,11 @@
   }
   const CODE_HINT = [
     'Code mode. You are a builder: you produce complete file contents, never excuses.',
+    'Scope first: match the deliverable to the request. If the user asks only for text, copy or a name, reply with plain text only - no code blocks and no files. If they ask for one snippet or one file, give exactly that. Only build a full page or project when that is what they asked for.',
     'Do not ask a clarifying question when the request is understandable - pick sensible defaults and build it now.',
     'Never say you cannot create websites, files or apps, and never offer to hand over code for the user to open instead. Writing the files is exactly your job.',
     'Start with Plan:, then 3 to 6 numbered lines, each under 12 words, and make every line a file path (index.html, style.css, script.js) so the project structure is obvious at a glance.',
-    'For any website or web app always ship index.html and style.css together - they are required. Other files (script.js, data, extra pages) are optional, add them only when the build needs them. Never inline the CSS or JS into the HTML unless the user explicitly asks for one file.',
+    'When the user asks for a website or web app, always ship index.html and style.css together - they are required. Other files (script.js, data, extra pages) are optional, add them only when the build needs them. Never inline the CSS or JS into the HTML unless the user explicitly asks for one file.',
     'A website without its stylesheet is incomplete: if you write HTML you must also write the CSS that styles it.',
     'Then one fenced block per file: the first line inside the block must be a comment with the path, // file: path (use # for Python and shell, -- for SQL), followed by the complete file content.',
     'Use real, runnable code with no placeholders, no ellipses, and no prose between or after the blocks.',
@@ -112,11 +113,12 @@
   ].join(' ');
   // Website skill for code mode: fetched once from skills/website-agent.md and
   // merged into the code-mode system prompt. Falls back to CODE_HINT alone.
-  let WEB_SKILL = '';
-  fetch('/skills/website-agent.md', { cache: 'force-cache' })
-    .then(r => r.ok ? r.text() : '')
-    .then(t => { WEB_SKILL = (t || '').trim().slice(0, 4000); })
-    .catch(() => {});
+  let WEB_SKILL = '', ATURAN = '';
+  const grab = u => fetch(u, { cache: 'force-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
+  Promise.all([grab('/skills/website-agent.md'), grab('/skills/md/aturan.md')]).then(p => {
+    WEB_SKILL = (p[0] || '').trim().slice(0, 4000);
+    ATURAN = (p[1] || '').trim().slice(0, 2500);
+  });
   // Bogus-path guard: the model is told to never reference unwritten files,
   // but a stray link still happens - drop any file://... path from a reply
   // unless that file was written in the same answer.
@@ -138,7 +140,7 @@
 
   function prepareZen(messages) {
     const recent = messages.slice(-16);
-    const skill = mode === 'code' && WEB_SKILL ? ' Follow this website skill too: ' + WEB_SKILL : '';
+    const skill = mode === 'code' ? ' Scope rules come first: ' + ATURAN + ' Follow this website skill too: ' + WEB_SKILL : '';
     const full = [{ role: 'system', content: mode === 'code' ? SYSTEM + ' ' + CODE_HINT + skill + ' ' + codeSeed() : SYSTEM }];
     full.push(...recent);
     return {
@@ -749,6 +751,16 @@
     return (base || 'build').slice(0, 40);
   }
   function previewPath() { return '/preview/' + previewSlug(); }
+  // Preview snapshots are stored per slug in localStorage (sessionStorage alone
+  // dies with the tab, so a copied /preview/<slug> link showed an empty page).
+  function previewKey(slug) { return 'alysz:preview:' + slug; }
+  function savePreviewSnapshot(slug) {
+    try { localStorage.setItem(previewKey(slug), JSON.stringify({ html: lastPreview, files: wsList(), at: Date.now() })); } catch (e) {}
+    try { const keys = Object.keys(localStorage).filter(k => k.startsWith('alysz:preview:')).sort(); keys.slice(0, Math.max(0, keys.length - 10)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  }
+  function readPreviewSnapshot(slug) {
+    try { return JSON.parse(localStorage.getItem(previewKey(slug)) || 'null'); } catch (e) { return null; }
+  }
   function syncPreviewUrl(on) {
     const el = $('cwPrevUrl');
     if (el) el.textContent = SITE_HOST + previewPath();
@@ -756,6 +768,7 @@
       if (on) {
         sessionStorage.setItem('alysz:preview', lastPreview);
         sessionStorage.setItem('alysz:preview-files', JSON.stringify(wsList()));
+        if (lastPreview) savePreviewSnapshot(previewSlug());
       } else {
         sessionStorage.removeItem('alysz:preview');
         sessionStorage.removeItem('alysz:preview-files');
@@ -766,15 +779,31 @@
   }
   function restorePreview() {
     if (!/^\/preview\//.test(location.pathname)) return false;
+    const slug = (location.pathname.split('/')[2] || '').replace(/\.html?$/i, '') || 'build';
     let html = '', files = null;
     try { html = sessionStorage.getItem('alysz:preview') || ''; files = JSON.parse(sessionStorage.getItem('alysz:preview-files') || 'null'); } catch (e) {}
+    if (!html) {
+      const snap = readPreviewSnapshot(slug);
+      if (snap) { html = snap.html || ''; files = snap.files || null; }
+    }
+    const f = $('cwFrame');
+    if (!html || !f) {
+      // Link opened where the preview was never built (another device, cleared
+      // storage): show the studio with a clear explanation instead of a blank page.
+      const note = $('cwNote');
+      if (note) {
+        note.hidden = false;
+        note.innerHTML = '<p class="cb-intro"><b>Nothing to preview yet.</b> This preview link only opens on the browser where it was built. Open the project on the original device, or build it again from the Code tab.</p>';
+      }
+      const rootEl = document.getElementById('studio');
+      if (rootEl) { rootEl.hidden = false; document.body.style.overflow = 'hidden'; }
+      return false;
+    }
     if (Array.isArray(files) && files.length) {
       wsFiles.clear();
       files.forEach(x => wsFiles.set(x.file, { code: x.code, lang: x.lang }));
       wsTree(); wsLibDraw();
     }
-    const f = $('cwFrame');
-    if (!html || !f) return false;
     lastPreview = html;
     f.srcdoc = html; f.hidden = false;
     const emptyEl = $('cwEmpty'); if (emptyEl) emptyEl.hidden = true;
@@ -880,6 +909,8 @@
     edPaint();
     wsPathLabel(); wsTree();
     $('cwPrev').hidden = !pageOf(wsList());
+    const del = $('cwFileDel');
+    if (del) del.hidden = false;
   }
 
   function wsRefresh() {
@@ -888,6 +919,24 @@
     if (wsActive && wsFiles.has(wsActive)) { $('cwEdit').value = wsFiles.get(wsActive).code; edPaint(); }
     wsPathLabel();
     $('cwPrev').hidden = !pageOf(wsList());
+    const del = $('cwFileDel');
+    if (del) del.hidden = !(wsActive && wsFiles.has(wsActive));
+  }
+
+  // Remove the open file from the project. The tree, tabs, preview and the
+  // editor all refresh; if nothing is left the editor goes back to empty.
+  function wsDelFile(file) {
+    if (!file || !wsFiles.has(file)) return;
+    wsFiles.delete(file);
+    if (wsActive === file) {
+      wsActive = null;
+      const next = wsList()[0];
+      $('cwEdit').value = '';
+      if (next) wsOpen(next.file);
+    }
+    wsRefresh();
+    if (cwView === 'prev') wsView(pageOf(wsList()) ? 'prev' : 'code');
+    wsPathLabel();
   }
 
   function wsIngest(text) {
@@ -1011,6 +1060,9 @@
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (wsActive) wsDownload(wsActive, $('cwEdit').value);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'Backspace') {
+        e.preventDefault();
+        wsDelFile(wsActive);
       }
     });
     $('cwEdit').addEventListener('input', () => {
@@ -1025,6 +1077,7 @@
       setTimeout(() => { b.textContent = 'Copy'; }, 1200);
     });
     $('cwSave').addEventListener('click', () => { if (wsActive) wsDownload(wsActive, $('cwEdit').value); });
+    $('cwFileDel').addEventListener('click', () => wsDelFile(wsActive));
     $('cwZip').addEventListener('click', wsZip);
     $('cwZipIcon').addEventListener('click', wsZip);
     $('cwPrev').addEventListener('click', wsPreview);
@@ -1555,6 +1608,7 @@
   addMsg('bot').bubble.innerHTML = `AlyszAgent runs on the <b>Alagent Gateway</b>. Pick a model with the button above the chat.`;
   addMsg('bot').bubble.innerHTML = `Say hi, ask for code, or ask for a plan.`;
 
+  window.wsIngest = wsIngest; window.wsFiles = wsFiles; window.wsOpen = wsOpen;
   if (location.hash === '#studio') open();
   window.addEventListener('hashchange', () => {
     if (location.hash === '#studio') open(); else if (!root.hidden) close();
