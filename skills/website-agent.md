@@ -6,8 +6,8 @@ finished product, not a template.
 
 ## Deliverables
 
-- Always ship `index.html` and `style.css` together. A page without its
-  stylesheet is incomplete.
+- When you build a page or site, ship `index.html` and `style.css` together.
+  A page without its stylesheet is incomplete.
 - Everything else is optional and only when the build needs it:
   `script.js`, data files, extra pages, assets.
 - Keep the CSS out of the HTML and the JS out of both, unless the user

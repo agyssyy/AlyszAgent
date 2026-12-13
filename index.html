@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="1.4.4">
+<html lang="en" data-build="1.4.5">
 <head>
 
 <meta charset="UTF-8"/>
@@ -18,7 +18,7 @@ fetch('/VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';})
   var key='alysz:reload:'+v; try{ if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); }catch(e){}
   var u=new URL(location.href); u.searchParams.set('b',v.replace(/[^0-9a-zA-Z]/g,'-')); location.replace(u.toString());
 }).catch(function(){});</script>
-<link rel="stylesheet" href="/css/style.css?v=20261213d"/>
+<link rel="stylesheet" href="/css/style.css?v=20261213e"/>
 </head>
 <body>
 
@@ -212,6 +212,7 @@ fetch('/VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';})
             <h2 class="st-h2">Ask, build, ship.</h2>
           </div>
           <div class="st-modelwrap">
+            <button class="st-tok" id="stHistBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="stHist" title="Recent chats">History</button>
             <button class="st-device" id="stShare" type="button" hidden title="Use this plan on another device">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 20h1v1h-1zM17 21h1"/></svg>
               <span>Other device</span>
@@ -222,6 +223,10 @@ fetch('/VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';})
             </button>
 
             <div class="st-picker" id="stPicker" role="listbox" aria-label="Models" hidden></div>
+            <div class="st-hist" id="stHist" role="dialog" aria-label="Recent chats" hidden>
+              <div class="st-hist-h"><span>Recent chats</span><button type="button" id="stHistNew">New chat</button></div>
+              <div class="st-hist-list" id="stHistList"></div>
+            </div>
           </div>
         </div>
         <div class="st-msgs" id="stMsgs" role="log" aria-live="polite" aria-label="Conversation">
@@ -363,7 +368,7 @@ fetch('/VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';})
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="/js/qrcode.js?v=20261212"></script>
 <script src="/js/hero.js?v=20261212"></script>
-<script src="/js/studio.js?v=20261213d"></script>
+<script src="/js/studio.js?v=20261213e"></script>
 <script src="/js/version.js?v=20261212"></script>
 </body>
 </html>

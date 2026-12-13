@@ -140,7 +140,7 @@
 
   function prepareZen(messages) {
     const recent = messages.slice(-16);
-    const skill = mode === 'code' ? ' Scope rules come first: ' + ATURAN + ' Follow this website skill too: ' + WEB_SKILL : '';
+    const skill = mode === 'code' ? ' Website skill for builds: ' + WEB_SKILL + ' Scope rules (they override the website skill on any conflict): ' + ATURAN : '';
     const full = [{ role: 'system', content: mode === 'code' ? SYSTEM + ' ' + CODE_HINT + skill + ' ' + codeSeed() : SYSTEM }];
     full.push(...recent);
     return {
@@ -163,6 +163,24 @@
   const msgs = $('stMsgs');
   const convo = [];
   let busy = false, ctrl = null;
+  /* --- chat history: every conversation is kept in localStorage ---------- */
+  const HIST_KEY = 'alysz:chats';
+  let chatId = null;
+  const histIdx = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { return []; } };
+  function histTitle() {
+    const m = convo.find(x => x.role === 'user');
+    return ((m ? m.content : 'Chat').replace(/\s+/g, ' ').trim().slice(0, 64)) || 'Chat';
+  }
+  function histStore() {
+    if (!convo.length) return;
+    if (!chatId) chatId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try { localStorage.setItem('alysz:chat:' + chatId, JSON.stringify({ id: chatId, title: histTitle(), at: Date.now(), convo })); } catch (e) {}
+    const idx = histIdx().filter(x => x.id !== chatId);
+    idx.unshift({ id: chatId, title: histTitle(), at: Date.now() });
+    idx.slice(20).forEach(x => { try { localStorage.removeItem('alysz:chat:' + x.id); } catch (e) {} });
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(idx.slice(0, 20))); } catch (e) {}
+    if (histBox && !histBox.hidden) histDraw();
+  }
 
   function addMsg(who) {
     const wrap = document.createElement('div');
@@ -1121,13 +1139,14 @@
     const message = input.value.trim();
     if (!message) return;
     const introEl = $('stIntro');
-    if (introEl) introEl.remove();
+    if (introEl) introEl.hidden = true;
     if (mode === 'chat' && wantsCode(message)) { mode = 'code'; sway(); }
     const codeMode = mode === 'code';
     input.value = ''; autosize();
 
     addMsg('user').bubble.textContent = message;
     convo.push({ role: 'user', content: message });
+    histStore();
     const node = addMsg('bot');
     node.bubble.innerHTML = '<span class="typing" aria-label="typing"><i></i><i></i><i></i></span>';
     const t0 = Date.now();
@@ -1299,6 +1318,7 @@
         '<p class="st-note">' + esc(labelOf(state.model)) + ' is not available on this deployment yet \u2014 answered by ' + esc(labelOf(servedFallback)) + '.</p>');
       statusKind = 'ok';
       if (text.trim()) convo.push({ role: 'assistant', content: text.trim() }); else convo.pop();
+      histStore();
     } catch (e) {
       if (e.name === 'AbortError') {
         const part = text.trim();
@@ -1313,6 +1333,7 @@
                     : '<p style="font-size:12px;color:var(--muted)">stopped.</p>');
         }
         if (part) convo.push({ role: 'assistant', content: part }); else convo.pop();
+        histStore();
       } else if (e instanceof TypeError || /fetch|load failed|network|blocked|refused/i.test(e.message || '')) {
         node.bubble.innerHTML = `<p><b>Request blocked by the browser.</b></p><p>The gateway answers without CORS headers, so a standalone file cannot read the reply. This build must be served with its relay, or the provider must change.</p>`;
         convo.pop();
@@ -1387,6 +1408,79 @@
     t.style.height = 'auto';
     t.style.height = Math.min(120, t.scrollHeight) + 'px';
   }
+
+  /* --- chat history panel ------------------------------------------------ */
+  const histBtn = $('stHistBtn'), histBox = $('stHist'), histList = $('stHistList');
+  document.body.appendChild(histBox);
+  function histDraw() {
+    const idx = histIdx();
+    histList.innerHTML = idx.length ? idx.map(x =>
+      '<div class="st-hist-it"><button type="button" class="st-hist-open" data-hist="' + esc(x.id) + '"><span>' + esc(x.title || 'Chat') + '</span><small>' + new Date(x.at).toLocaleString() + '</small></button>' +
+      '<button type="button" class="st-hist-x" data-histx="' + esc(x.id) + '" aria-label="Delete chat">\u00d7</button></div>').join('')
+      : '<p class="st-hist-empty">No saved chats yet.</p>';
+  }
+  function histClose() { histBox.hidden = true; histBox.style.display = ''; histBtn.setAttribute('aria-expanded', 'false'); }
+  function histShow() {
+    histDraw();
+    histBox.hidden = false;
+    histBtn.setAttribute('aria-expanded', 'true');
+    const r = histBtn.getBoundingClientRect();
+    const w = Math.min(340, window.innerWidth - 24);
+    histBox.style.width = w + 'px';
+    histBox.style.left = Math.max(12, Math.min(r.right - w, window.innerWidth - w - 12)) + 'px';
+    histBox.style.top = (r.bottom + 7) + 'px';
+    const room = window.innerHeight - r.bottom - 19;
+    histBox.style.maxHeight = Math.max(180, Math.min(420, room)) + 'px';
+    histBox.style.display = 'block';
+  }
+  function histClearMsgs() {
+    msgs.querySelectorAll('.st-msg').forEach(el => el.remove());
+  }
+  function histOpen(id) {
+    let it = null;
+    try { it = JSON.parse(localStorage.getItem('alysz:chat:' + id) || 'null'); } catch (e) {}
+    if (!it || !Array.isArray(it.convo) || !it.convo.length) return;
+    chatId = id;
+    convo.length = 0;
+    it.convo.forEach(m => convo.push(m));
+    const introEl = $('stIntro');
+    if (introEl) introEl.hidden = true;
+    histClearMsgs();
+    it.convo.forEach(m => {
+      const n = addMsg(m.role === 'user' ? 'user' : 'bot');
+      if (m.role === 'user') n.bubble.textContent = m.content;
+      else n.bubble.innerHTML = renderLite(m.content);
+    });
+    msgs.scrollTop = msgs.scrollHeight;
+    histClose();
+  }
+  function histNew() {
+    chatId = null;
+    convo.length = 0;
+    histClearMsgs();
+    const introEl = $('stIntro');
+    if (introEl) introEl.hidden = false;
+    histClose();
+    $('stInput').focus();
+  }
+  histBtn.addEventListener('click', e => { e.stopPropagation(); histBox.hidden ? histShow() : histClose(); });
+  histBox.addEventListener('click', e => {
+    e.stopPropagation();
+    const x = e.target.closest('[data-histx]');
+    if (x) {
+      const id = x.dataset.histx;
+      try { localStorage.removeItem('alysz:chat:' + id); } catch (err) {}
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(histIdx().filter(y => y.id !== id))); } catch (err) {}
+      if (chatId === id) chatId = null;
+      histDraw();
+      return;
+    }
+    const b = e.target.closest('[data-hist]');
+    if (b) { histOpen(b.dataset.hist); return; }
+    if (e.target.closest('#stHistNew')) histNew();
+  });
+  document.addEventListener('click', e => { if (!histBox.hidden && !e.target.closest('#stHist') && !e.target.closest('#stHistBtn')) histClose(); });
+  window.addEventListener('resize', () => { if (!histBox.hidden) histClose(); });
 
   /* --- model picker ------------------------------------------------------ */
   const picker = $('stPicker');
