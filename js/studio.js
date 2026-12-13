@@ -1201,7 +1201,11 @@
     const clock = setInterval(() => { stTime.textContent = Math.round((Date.now() - t0) / 1000) + 's'; }, 500);
     busy = true; $('stSend').textContent = 'Stop';
     ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 180000);
+    // Idle timeout, not a total budget: every request (retry, continuation,
+    // CSS repair) rearms it, so a long multi-step build is not cut off.
+    let timer;
+    const armTimer = () => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), 180000); };
+    armTimer();
 
     let text = '', looped = false, lastCheck = 0;
     // Asks the model for only the missing stylesheet, given the HTML it just
@@ -1214,6 +1218,7 @@
         { role: 'user', content: 'This project has no stylesheet yet. Write one shared style.css for every page below - every class and id used in the HTML must be styled, responsive, with CSS variables for the palette and a real visual identity. Do not rewrite the HTML.\n\n' + String(html).slice(0, 16000) }
       ];
       try {
+        armTimer();
         const r = await fetch(req.url, {
           method: 'POST', headers: zenHeaders(), signal: ctrl.signal,
           body: JSON.stringify({ ...req.payload, stream: false, max_tokens: 6000, messages: ask })
@@ -1233,6 +1238,7 @@
         { role: 'user', content: 'Your answer was cut off by the length limit. Continue from exactly where you stopped: finish the file you were writing, then write the remaining files (every page, the shared style.css and script.js). Do not repeat files or sections already written, no prose.' }
       ]);
       try {
+        armTimer();
         const r = await fetch(req.url, {
           method: 'POST', headers: zenHeaders(), signal: ctrl.signal,
           body: JSON.stringify({ ...req.payload, stream: false, max_tokens: 8000, messages: ask })
@@ -1272,6 +1278,7 @@
       const bodyText = JSON.stringify(live.payload);
       let res, attempts = 0;
       for (;;) {
+        armTimer();
         try {
           res = await fetch(live.url, { method: 'POST', headers: live.headers, body: bodyText, signal: ctrl.signal });
         } catch (net) {
@@ -1392,6 +1399,7 @@
         stT.textContent = 'No reply yet, retrying\u2026'; wsStatus(stT.textContent);
         node.bubble.innerHTML = '<span class="typing" aria-label="retrying"><i></i><i></i><i></i></span>';
         sawText = false;
+        armTimer();
         const again = await fetch(live.url, { method: 'POST', headers: zenHeaders(), body: JSON.stringify(prepareZen(convo).payload), signal: ctrl.signal });
         if (again.ok && again.body) {
           res = again;
