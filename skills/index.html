@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Skills - AlyszAgent</title>
+  <meta name="description" content="The design skills that shape every website the AlyszAgent studio builds."/>
+  <link rel="stylesheet" href="/css/style.css?v=20261212"/>
+  <style>
+    .sk-wrap{max-width:920px;margin:0 auto;padding:96px 24px 120px}
+    .sk-kicker{font:500 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+    .sk-title{font:600 clamp(34px,6vw,58px)/1.05 var(--display);letter-spacing:-.02em;margin:14px 0 12px}
+    .sk-lede{max-width:56ch;color:var(--muted);font-size:15.5px}
+    .sk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:36px 0 8px;padding-bottom:16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper,#fff);z-index:5}
+    .sk-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font:500 12px var(--sans);color:var(--ink);cursor:pointer;transition:background .18s,border-color .18s}
+    .sk-chip:hover{border-color:var(--line-strong)}
+    .sk-chip[aria-pressed="true"]{background:var(--ink,#10054D);border-color:var(--ink,#10054D);color:#fff}
+    .sk-search{flex:1;min-width:160px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:13px var(--sans);outline:none}
+    .sk-search:focus{border-color:var(--line-strong)}
+    .sk-card{border-bottom:1px solid var(--line);padding:30px 0 26px}
+    .sk-card[hidden]{display:none}
+    .sk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+    .sk-name{font:600 22px/1.2 var(--display);letter-spacing:-.01em;margin:0}
+    .sk-desc{margin:6px 0 0;color:var(--muted);font-size:14px}
+    .sk-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+    .sk-tag{font:10.5px var(--mono);letter-spacing:.04em;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted)}
+    .sk-copy{border:1px solid var(--line-strong);background:#fff;border-radius:8px;padding:7px 12px;font:500 12px var(--sans);cursor:pointer;white-space:nowrap}
+    .sk-copy:hover{background:#FBFAFD}
+    .sk-copy.is-done{border-color:#2f7d4f;color:#2f7d4f}
+    .sk-body{margin-top:18px}
+    .sk-body summary{cursor:pointer;font:500 12.5px var(--mono);letter-spacing:.03em;color:var(--muted);padding:8px 0;user-select:none}
+    .sk-body summary:hover{color:var(--ink)}
+    .sk-md{margin-top:12px;background:#FBFAFD;border:1px solid var(--line);border-radius:10px;padding:20px 22px;overflow:auto;max-height:520px}
+    .sk-md h3{font:600 14px var(--display);margin:18px 0 6px}
+    .sk-md h3:first-child{margin-top:0}
+    .sk-md h4{font:600 12.5px var(--sans);margin:14px 0 4px}
+    .sk-md p,.sk-md li{font-size:13.5px;line-height:1.65;color:#33344A}
+    .sk-md ul{margin:4px 0 4px 18px}
+    .sk-md li{margin:2px 0}
+    .sk-md code{font:12px var(--mono);background:#EFEDF5;border-radius:4px;padding:1px 5px}
+    .sk-empty{padding:40px 0;color:var(--muted);font-size:14px}
+    .sk-foot{margin-top:44px;font:11.5px var(--mono);color:var(--muted)}
+    @media (prefers-reduced-motion:reduce){.sk-chip,.sk-copy{transition:none}}
+    @media (max-width:600px){.sk-wrap{padding:72px 18px 96px}.sk-bar{top:-1px}}
+  </style>
+</head>
+<body>
+  <header class="nav" id="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/" aria-label="AlyszAgent home">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#10054D"/>
+          <path d="M19 47 L32 15 L45 47" stroke="#EEEEEE" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24.5 36 H39.5" stroke="#787A91" stroke-width="5.5" stroke-linecap="round"/>
+        </svg>
+        <span>AlyszAgent</span><span class="nav-ver" data-version>v1.3.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/skills" aria-current="page">Skills</a>
+      </nav>
+      <a class="btn btn-primary btn-sm nav-cta" href="/">Try Studio</a>
+    </div>
+  </header>
+
+  <main class="sk-wrap">
+    <p class="sk-kicker">Studio playbook</p>
+    <h1 class="sk-title">Skills behind every build</h1>
+    <p class="sk-lede">The design rules the studio follows when it writes a website: identity first, real interactions, and five honest quality passes before anything ships.</p>
+
+    <div class="sk-bar">
+      <input class="sk-search" id="skSearch" type="search" placeholder="Filter skills..." aria-label="Filter skills"/>
+      <button class="sk-chip" type="button" data-tag="design" aria-pressed="false">Design</button>
+      <button class="sk-chip" type="button" data-tag="color" aria-pressed="false">Color</button>
+      <button class="sk-chip" type="button" data-tag="motion" aria-pressed="false">Motion</button>
+      <button class="sk-chip" type="button" data-tag="qa" aria-pressed="false">QA</button>
+    </div>
+
+    <article class="sk-card" data-tags="design motion qa">
+      <div class="sk-head">
+        <div>
+          <h2 class="sk-name">Premium Interactive Website Designer</h2>
+          <p class="sk-desc">Master skill: art direction, motion, interaction design and a five-pass final QC.</p>
+          <div class="sk-tags"><span class="sk-tag">design</span><span class="sk-tag">motion</span><span class="sk-tag">qa</span></div>
+        </div>
+        <button class="sk-copy" type="button" data-src="premium">Copy markdown</button>
+      </div>
+      <details class="sk-body">
+        <summary>Read the full skill</summary>
+        <div class="sk-md" data-render="premium"></div>
+      </details>
+    </article>
+
+    <article class="sk-card" data-tags="qa design">
+      <div class="sk-head">
+        <div>
+          <h2 class="sk-name">Anti-Slop Design &amp; Premium QA</h2>
+          <p class="sk-desc">Kills generic AI-looking layouts, controls geometry and runs the five inspection passes.</p>
+          <div class="sk-tags"><span class="sk-tag">qa</span><span class="sk-tag">design</span></div>
+        </div>
+        <button class="sk-copy" type="button" data-src="asdpqa">Copy markdown</button>
+      </div>
+      <details class="sk-body">
+        <summary>Read the full skill</summary>
+        <div class="sk-md" data-render="asdpqa"></div>
+      </details>
+    </article>
+
+    <article class="sk-card" data-tags="color design">
+      <div class="sk-head">
+        <div>
+          <h2 class="sk-name">Colour Theory</h2>
+          <p class="sk-desc">Harmonious palettes with real hex values, roles and contrast rules.</p>
+          <div class="sk-tags"><span class="sk-tag">color</span><span class="sk-tag">design</span></div>
+        </div>
+        <button class="sk-copy" type="button" data-src="colour">Copy markdown</button>
+      </div>
+      <details class="sk-body">
+        <summary>Read the full skill</summary>
+        <div class="sk-md" data-render="colour"></div>
+      </details>
+    </article>
+
+    <article class="sk-card" data-tags="motion design">
+      <div class="sk-head">
+        <div>
+          <h2 class="sk-name">Website Building</h2>
+          <p class="sk-desc">Motion stack, typewriter intros, scroll reveals and micro-interactions.</p>
+          <div class="sk-tags"><span class="sk-tag">motion</span><span class="sk-tag">design</span></div>
+        </div>
+        <button class="sk-copy" type="button" data-src="building">Copy markdown</button>
+      </div>
+      <details class="sk-body">
+        <summary>Read the full skill</summary>
+        <div class="sk-md" data-render="building"></div>
+      </details>
+    </article>
+
+    <p class="sk-empty" id="skEmpty" hidden>Nothing matches that filter.</p>
+    <p class="sk-foot">Served from /skills - same rules the studio feeds its code mode.</p>
+  </main>
+
+  <script src="/skills/skills.js?v=20261213"></script>
+  <script src="/js/version.js?v=20261212"></script>
+  <script>
+    addEventListener('scroll', () => document.getElementById('nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
+  </script>
+</body>
+</html>
