@@ -1542,11 +1542,15 @@
     // 3. a three-line block repeated four times
     const block = lines.slice(-3).join('\n');
     if (block.trim().length > 20) {
-      let k = n - block.length - 1, hits = 1;
+      // Only a real loop repeats the block back-to-back. Template lists
+      // (menu items, cards) reuse the same opening lines with content in
+      // between, so a gap resets the count.
+      let k = n - block.length - 1, hits = 1, prev = n;
       while (k > 0) {
         k = s.lastIndexOf(block, k);
         if (k < 0) break;
-        hits++;
+        if (prev - (k + block.length) <= 8) hits++; else hits = 1;
+        prev = k;
         if (hits >= 4) { cutAt(k); break; }
         k -= 1;
       }
