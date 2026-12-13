@@ -12,6 +12,10 @@
     {
       "source": "/claim",
       "destination": "/api/claim"
+    },
+    {
+      "source": "/preview/:path*",
+      "destination": "/index.html"
     }
   ],
   "functions": {

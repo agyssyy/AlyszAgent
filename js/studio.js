@@ -113,7 +113,7 @@
   // Website skill for code mode: fetched once from skills/website-agent.md and
   // merged into the code-mode system prompt. Falls back to CODE_HINT alone.
   let WEB_SKILL = '';
-  fetch('skills/website-agent.md', { cache: 'force-cache' })
+  fetch('/skills/website-agent.md', { cache: 'force-cache' })
     .then(r => r.ok ? r.text() : '')
     .then(t => { WEB_SKILL = (t || '').trim().slice(0, 4000); })
     .catch(() => {});
@@ -616,8 +616,35 @@
   /* --- code workspace: file tree, editor, library ------------------------ */
   const wsFiles = new Map();
   let wsActive = null, wsLib = [];
-  try { wsLib = JSON.parse(localStorage.getItem('alag_lib_v1') || '[]'); } catch (e) { wsLib = []; }
-  const libStore = () => { try { localStorage.setItem('alag_lib_v1', JSON.stringify(wsLib.slice(0, 40))); } catch (e) {} };
+  // Library items live in a signed HttpOnly cookie set by /api/library, so
+  // history follows the browser profile and survives clearing site data.
+  const libLocal = () => { try { return JSON.parse(localStorage.getItem('alag_lib_v1') || '[]'); } catch (e) { return []; } };
+  const libStore = () => {
+    try { localStorage.removeItem('alag_lib_v1'); } catch (e) {}
+    libSave();
+  };
+  async function libSave() {
+    try {
+      const res = await fetch('/api/library', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ items: wsLib.slice(0, 16) })
+      });
+      return res.ok;
+    } catch (e) { return false; }
+  }
+  async function libLoad() {
+    try {
+      const res = await fetch('/api/library', { credentials: 'include', cache: 'no-store' });
+      if (!res.ok) return;
+      const d = await res.json();
+      if (Array.isArray(d.items)) { wsLib = d.items; wsLibDraw(); }
+    } catch (e) {}
+  }
+  // One-time migration from the old localStorage copy, then load the server copy.
+  if (libLocal().length) { wsLib = libLocal(); libSave(); try { localStorage.removeItem('alag_lib_v1'); } catch (e) {} }
+  libLoad();
 
   let buildT = 0, buildAt = 0;
   function playBuild() {
@@ -703,11 +730,66 @@
     const f = $('cwFrame'), emptyEl = $('cwEmpty');
     const html = showPrev ? composePreview(wsList()) : '';
     if (html && f.getAttribute('srcdoc') !== html) f.srcdoc = html;
+    if (html) lastPreview = html;
     f.hidden = !html;
     if (emptyEl) emptyEl.hidden = !(showPrev && !html);
     $('cwPrevPane').hidden = !showPrev;
-    if (showPrev && html) $('cwPath').textContent = wsList().length + ' files \u00b7 live preview';
-    else wsPathLabel();
+    if (showPrev && html) { $('cwPath').textContent = wsList().length + ' files \u00b7 live preview'; syncPreviewUrl(true); }
+    else { wsPathLabel(); syncPreviewUrl(false); }
+  }
+
+  // The preview gets its own address under the site: alagent.vercel.app/preview/<slug>.
+  // The page itself is client-rendered, so the path is kept with the History API
+  // and a reload restores the last preview from this tab's session.
+  const SITE_HOST = 'alagent.vercel.app';
+  let lastPreview = '';
+  function previewSlug() {
+    const first = wsList()[0];
+    const base = (first && first.file || 'build').replace(/\.[a-z0-9]+$/i, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-+|-+$/g, '');
+    return (base || 'build').slice(0, 40);
+  }
+  function previewPath() { return '/preview/' + previewSlug(); }
+  function syncPreviewUrl(on) {
+    const el = $('cwPrevUrl');
+    if (el) el.textContent = SITE_HOST + previewPath();
+    try {
+      if (on) {
+        sessionStorage.setItem('alysz:preview', lastPreview);
+        sessionStorage.setItem('alysz:preview-files', JSON.stringify(wsList()));
+      } else {
+        sessionStorage.removeItem('alysz:preview');
+        sessionStorage.removeItem('alysz:preview-files');
+      }
+      const want = on ? previewPath() : '/';
+      if (location.pathname !== want) history.replaceState({ preview: on }, '', want);
+    } catch (e) {}
+  }
+  function restorePreview() {
+    if (!/^\/preview\//.test(location.pathname)) return false;
+    let html = '', files = null;
+    try { html = sessionStorage.getItem('alysz:preview') || ''; files = JSON.parse(sessionStorage.getItem('alysz:preview-files') || 'null'); } catch (e) {}
+    if (Array.isArray(files) && files.length) {
+      wsFiles.clear();
+      files.forEach(x => wsFiles.set(x.file, { code: x.code, lang: x.lang }));
+      wsTree(); wsLibDraw();
+    }
+    const f = $('cwFrame');
+    if (!html || !f) return false;
+    lastPreview = html;
+    f.srcdoc = html; f.hidden = false;
+    const emptyEl = $('cwEmpty'); if (emptyEl) emptyEl.hidden = true;
+    $('cwPrevPane').hidden = false;
+    const main = document.querySelector('.cw-main'); if (main) main.classList.add('is-prev');
+    document.querySelectorAll('#cwVtabs .cw-vtab').forEach(b => {
+      const on = b.dataset.view === 'prev';
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    cwView = 'prev';
+    const el = $('cwPrevUrl'); if (el) el.textContent = SITE_HOST + location.pathname;
+    const rootEl = document.getElementById('studio');
+    if (rootEl) { rootEl.hidden = false; document.body.style.overflow = 'hidden'; }
+    return true;
   }
 
   function wsStatus(label, done) {
@@ -775,7 +857,7 @@
   function wsLibDraw() {
     const box = $('cwLib'), clear = $('cwLibClear');
     clear.hidden = !wsLib.length;
-    if (!wsLib.length) { box.innerHTML = '<p class="cw-empty">Snippets you save stay on this device.</p>'; return; }
+    if (!wsLib.length) { box.innerHTML = '<p class="cw-empty">Saved snippets follow this browser, not one device.</p>'; return; }
     box.innerHTML = wsLib.map((it, i) =>
       '<div class="cw-lib-it"><button type="button" class="cw-lib-open" data-lib="' + i + '">' + esc(it.name) + '</button>' +
       '<button type="button" class="cw-lib-x" data-libx="' + i + '" aria-label="Remove">\u00d7</button></div>').join('');
@@ -865,9 +947,14 @@
   function wsPreview() {
     const html = composePreview(wsList());
     if (!html) return;
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    let url;
+    try {
+      sessionStorage.setItem('alysz:preview', html);
+      url = location.origin + '/preview/' + previewSlug();
+    } catch (e) {
+      url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    }
     window.open(url, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   function wsZip() {
@@ -960,7 +1047,11 @@
     });
     $('cwLibClear').addEventListener('click', () => { wsLib = []; libStore(); wsLibDraw(); });
   }
-  wsWire(); wsLibDraw(); wsView('code');
+  // A /preview/<slug> reload restores the last preview before the default view
+  // runs, because the default view clears the saved preview from session storage.
+  wsWire(); wsLibDraw();
+  if (!restorePreview()) wsView('code');
+  $('cwPrevOpen') && $('cwPrevOpen').addEventListener('click', wsPreview);
 
   function wantsCode(msg) {
     const s = String(msg || '').toLowerCase();
