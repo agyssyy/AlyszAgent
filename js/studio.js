@@ -1224,6 +1224,49 @@
         return (ch && ch.message && ch.message.content) || '';
       } catch (e) { return ''; }
     }
+    // A build that hits the length limit stops mid-file, losing the later
+    // pages and the stylesheet. Ask the model to continue from where it
+    // stopped (up to two rounds) and stitch the reply into the same project.
+    async function continueBuild(built, req) {
+      const ask = req.payload.messages.concat([
+        { role: 'assistant', content: built },
+        { role: 'user', content: 'Your answer was cut off by the length limit. Continue from exactly where you stopped: finish the file you were writing, then write the remaining files (every page, the shared style.css and script.js). Do not repeat files or sections already written, no prose.' }
+      ]);
+      try {
+        const r = await fetch(req.url, {
+          method: 'POST', headers: zenHeaders(), signal: ctrl.signal,
+          body: JSON.stringify({ ...req.payload, stream: false, max_tokens: 8000, messages: ask })
+        });
+        if (!r.ok) return { text: '', finish: '' };
+        const j = await r.json();
+        const ch = j && Array.isArray(j.choices) && j.choices[0];
+        const t = (ch && ch.message && ch.message.content) || '';
+        return { text: t, finish: (ch && ch.finish_reason) || '' };
+      } catch (e) { return { text: '', finish: '' }; }
+    }
+    // Merge a continuation into the project: an existing file is stitched at
+    // the overlap, a rewritten file replaces the old one, a new file is added.
+    function mergeTrees(base, extra) {
+      const files = splitBlocks(base).files.slice();
+      const map = new Map(files.map(f => [f.file, f]));
+      const last = files.length ? files[files.length - 1].file : '';
+      const add = splitBlocks(extra).files;
+      if (add.length && last && !add[0].file) add[0].file = last;
+      add.forEach(f => {
+        const e = map.get(f.file);
+        if (!e) { files.push(f); map.set(f.file, f); return; }
+        const a = e.code.replace(/\s+$/, ''), b = f.code.replace(/^\s+/, '');
+        if (a.length > 200 && b.startsWith(a.slice(0, 200))) { e.code = b; return; }
+        let over = 0;
+        [1200, 800, 400, 200, 120, 60].some(k => {
+          if (k <= a.length && k <= b.length && a.slice(-k) === b.slice(0, k)) { over = k; return true; }
+          return false;
+        });
+        if (over) e.code = a + b.slice(over);
+        else if (b.length > a.length) e.code = b;
+      });
+      return files.map(f => '```' + (f.lang || '') + ' ' + f.file + '\n' + closeTruncated(f.code) + '\n```').join('\n\n');
+    }
     try {
       const live = prepareZen(convo);
       const bodyText = JSON.stringify(live.payload);
@@ -1356,6 +1399,15 @@
           trimmed = await readStream();
         }
       }
+      let continued = 0;
+      while (finish === 'length' && trimmed && !looped && continued < 2 && (isPro || lastQuota == null || lastQuota > 0)) {
+        continued++;
+        stT.textContent = 'Continuing the build\u2026'; wsStatus(stT.textContent);
+        const more = await continueBuild(trimmed, live);
+        if (!more.text) break;
+        trimmed = mergeTrees(trimmed, more.text);
+        finish = more.finish;
+      }
       // A build with HTML but no stylesheet is incomplete: the long HTML block
       // often eats the whole token budget before style.css is written. One
       // repair pass asks for just the missing CSS instead of showing a broken
@@ -1377,7 +1429,9 @@
       if (servedFallback) node.meta.textContent = labelOf(servedFallback) + ' \u00b7 AlyszAgent';
       const cutOff = finish === 'length' && !!trimmed;
       if (codeMode && trimmed) {
-        const finalText = finish === 'length' ? closeTruncated(trimmed) : trimmed;
+        // closeTruncated is a no-op on complete files, so it is safe to run
+        // always: after a continuation the last page may still be unclosed.
+        const finalText = closeTruncated(trimmed);
         mountCode(node.bubble, finalText); wsIngest(finalText);
       }
       else {
