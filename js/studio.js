@@ -1379,7 +1379,15 @@
               }
               if (text.length > 400 && text.length - lastCheck > 80) {
                 lastCheck = text.length;
-                const cut = loopCut(text);
+                // Multi-page builds repeat the same header/footer on purpose,
+                // so in code mode only the file being written is checked.
+                let cut;
+                if (codeMode) {
+                  const fences = [...text.matchAll(/^```[^\n]*\n/gm)];
+                  const start = fences.length ? fences[fences.length - 1].index : 0;
+                  const c = loopCut(text.slice(start));
+                  cut = c > 0 ? start + c : -1;
+                } else cut = loopCut(text);
                 if (cut > 0) {
                   text = text.slice(0, cut).replace(/[\s\n]+$/, '');
                   node.bubble.textContent = text;

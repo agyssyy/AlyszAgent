@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="1.5.4">
+<html lang="en" data-build="1.5.5">
 <head>
 
 <meta charset="UTF-8"/>
@@ -18,7 +18,7 @@ fetch('/VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';})
   var key='alysz:reload:'+v; try{ if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); }catch(e){}
   var u=new URL(location.href); u.searchParams.set('b',v.replace(/[^0-9a-zA-Z]/g,'-')); location.replace(u.toString());
 }).catch(function(){});</script>
-<link rel="stylesheet" href="/css/style.css?v=20261213j"/>
+<link rel="stylesheet" href="/css/style.css?v=20261213k"/>
 </head>
 <body>
 
@@ -374,8 +374,8 @@ fetch('/VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';})
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="/js/qrcode.js?v=20261212"></script>
 <script src="/js/hero.js?v=20261212"></script>
-<script src="/js/studio.js?v=20261213j"></script>
-<script src="/js/auth.js?v=20261213j"></script>
+<script src="/js/studio.js?v=20261213k"></script>
+<script src="/js/auth.js?v=20261213k"></script>
 <script src="/js/version.js?v=20261212"></script>
 </body>
 </html>
