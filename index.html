@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-build="1.4.4">
 <head>
 
 <meta charset="UTF-8"/>
@@ -11,7 +11,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
 <script>document.documentElement.classList.add('js');</script>
-<link rel="stylesheet" href="/css/style.css?v=20261213c"/>
+<script>/* self-heal stale webview caches: if the server has a newer build, reload once */
+fetch('/VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
+  v=(v||'').trim(); var cur=document.documentElement.getAttribute('data-build')||'';
+  if(!v||!cur||v===cur) return;
+  var key='alysz:reload:'+v; try{ if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); }catch(e){}
+  var u=new URL(location.href); u.searchParams.set('b',v.replace(/[^0-9a-zA-Z]/g,'-')); location.replace(u.toString());
+}).catch(function(){});</script>
+<link rel="stylesheet" href="/css/style.css?v=20261213d"/>
 </head>
 <body>
 
@@ -356,7 +363,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 <script src="/js/qrcode.js?v=20261212"></script>
 <script src="/js/hero.js?v=20261212"></script>
-<script src="/js/studio.js?v=20261213c"></script>
+<script src="/js/studio.js?v=20261213d"></script>
 <script src="/js/version.js?v=20261212"></script>
 </body>
 </html>
