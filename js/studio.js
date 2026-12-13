@@ -773,7 +773,7 @@
         sessionStorage.removeItem('alysz:preview');
         sessionStorage.removeItem('alysz:preview-files');
       }
-      const want = on ? previewPath() : '/';
+      const want = on ? previewPath() : '/' + (location.hash || '');
       if (location.pathname !== want) history.replaceState({ preview: on }, '', want);
     } catch (e) {}
   }
