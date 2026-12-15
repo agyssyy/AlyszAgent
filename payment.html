@@ -71,6 +71,13 @@
   .cta-ghost{border-color:var(--line-strong);color:var(--ink);background:transparent}
   .cta-ghost:hover{border-color:rgba(16,5,77,.3);background:var(--paper)}
   .msg-wrap{max-width:640px;margin:32px auto 0;width:100%}
+  .redeem{max-width:640px;margin:40px auto 0;width:100%;border:1px dashed var(--line-strong);border-radius:var(--radius);padding:20px 22px;background:#fff}
+  .redeem-h{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .redeem-row{display:flex;gap:10px}
+  .redeem-row input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--line-strong);border-radius:10px;font:14px var(--mono);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink)}
+  .redeem-row input:focus{outline:none;border-color:var(--ink);background:#fff}
+  .redeem-btn{width:auto;flex:none}
+  .redeem-msg{margin-top:12px}
   .err{display:none;background:rgba(190,58,52,.06);border:1px solid rgba(190,58,52,.28);color:var(--red);padding:16px 18px;border-radius:var(--radius);font-size:13px;line-height:1.6;text-align:center}
   .ok{display:none;background:var(--paper);border:1px solid var(--line-strong);color:var(--text);padding:16px 18px;border-radius:var(--radius);font-size:13px;line-height:1.7;text-align:center;word-break:break-word}
   .err.show,.ok.show{display:block}
@@ -182,6 +189,15 @@
       </ul>
       <button class="cta cta-primary" id="btn-ultra" onclick="checkout('ultra')">Get Ultra · $12</button>
     </div>
+  </div>
+
+  <div class="redeem">
+    <div class="redeem-h">Have a promo code?</div>
+    <form class="redeem-row" id="redeemForm">
+      <input id="redeemCode" type="text" placeholder="ARRIVEALAGENT" autocomplete="off" spellcheck="false" aria-label="Promo code" />
+      <button class="cta cta-ghost redeem-btn" type="submit">Redeem</button>
+    </form>
+    <div class="ok redeem-msg" id="redeemMsg"></div>
   </div>
 
   <div class="msg-wrap">

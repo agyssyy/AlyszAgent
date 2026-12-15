@@ -255,4 +255,38 @@
     pollStatus({ ref: invoiceRef, reference: referenceId });
   }
 
+  // Promo code, e.g. ARRIVEALAGENT: Pro for 3 weeks.
+  (function wireRedeem() {
+    var form = document.getElementById('redeemForm');
+    if (!form) return;
+    var input = document.getElementById('redeemCode');
+    var box = document.getElementById('redeemMsg');
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var code = (input.value || '').trim().toUpperCase();
+      if (!code) { input.focus(); return; }
+      box.classList.add('show');
+      box.textContent = 'Checking the code\u2026';
+      try {
+        var r = await fetch('/api/redeem?code=' + encodeURIComponent(code), { credentials: 'include', cache: 'no-store' });
+        var d = await r.json();
+        if (d.ok) {
+          box.innerHTML = '\u2713 Code accepted! <b>' + String(d.plan || 'Pro') + '</b> is active for ' +
+            Number(d.days || 21) + ' days. <a href="/#studio">Start chatting \u2192</a>';
+          showProBadge(d.plan);
+        } else if (d.error === 'already_used') {
+          box.textContent = 'This browser already redeemed a promo code.';
+        } else if (d.error === 'expired') {
+          box.textContent = 'That code has expired.';
+        } else if (d.error === 'invalid') {
+          box.textContent = 'That code is not valid. Check the spelling.';
+        } else {
+          box.textContent = 'Could not redeem the code. Try again later.';
+        }
+      } catch (err) {
+        box.textContent = 'Network error. Try again.';
+      }
+    });
+  })();
+
 })();
