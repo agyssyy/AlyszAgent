@@ -6,6 +6,10 @@
       "destination": "/api/zen?path=:path*"
     },
     {
+      "source": "/api/redeem",
+      "destination": "/api/claim"
+    },
+    {
       "source": "/api/admin/approve/:plan",
       "destination": "/api/admin"
     },
