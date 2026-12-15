@@ -27,7 +27,7 @@ addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
 /* typing headline */
-const phrases = ['AlyszAgent codes while you ship ideas.', 'Plan. Write. Test. Ship.', 'Your codebase, on autopilot.'];
+const phrases = ['AlyszAgent codes while you ship ideas.', 'Plan. Write. Test. Ship.', 'Your codebase, on autopilot.', 'Changer of Google AI Studio.'];
 const typedEl = $('typed');
 let typeTimer = null;
 if (reduceMotion) {
